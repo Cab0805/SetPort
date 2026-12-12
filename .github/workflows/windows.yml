@@ -1,0 +1,36 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: src/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m playwright install chromium
+      - run: python -m ruff check .
+      - run: python -m mypy --ignore-missing-imports --check-untyped-defs app.py setport.py youtube_source.py
+      - run: node --check ui.js
+      - run: node --check player.js
+      - run: python -m coverage run --source=app,setport,youtube_source -m pytest -q
+      - run: python -m coverage report --fail-under=80

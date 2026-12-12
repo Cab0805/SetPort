@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs>
+<filter id="noise"><feTurbulence type="fractalNoise" baseFrequency=".66" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<linearGradient id="ink" x1="0" x2="1" y1=".8" y2="0"><stop stop-color="#ff4014"/><stop offset=".62" stop-color="#ff6124"/><stop offset="1" stop-color="#ff8141"/></linearGradient>
+</defs>
+<rect width="400" height="400" fill="url(#ink)"/>
+<g fill="none" stroke="#120f0e" stroke-width="8">
+<path transform="rotate(-33.2 200 200)" d="M-190 -120 C-105 42 225 10 138 135 S86 209 195 263 S265 414 385 510"/>
+<path transform="rotate(-32.4 200 200)" d="M-178 -120 C-93 42 237 10 150 135 S98 209 207 263 S277 414 397 510"/>
+<path transform="rotate(-31.6 200 200)" d="M-166 -120 C-81 42 249 10 162 135 S110 209 219 263 S289 414 409 510"/>
+<path transform="rotate(-30.8 200 200)" d="M-154 -120 C-69 42 261 10 174 135 S122 209 231 263 S301 414 421 510"/>
+<path transform="rotate(-30 200 200)" d="M-142 -120 C-57 42 273 10 186 135 S134 209 243 263 S313 414 433 510"/>
+<path transform="rotate(-29.2 200 200)" d="M-130 -120 C-45 42 285 10 198 135 S146 209 255 263 S325 414 445 510"/>
+<path transform="rotate(-28.4 200 200)" d="M-118 -120 C-33 42 297 10 210 135 S158 209 267 263 S337 414 457 510"/>
+<path transform="rotate(-27.6 200 200)" d="M-106 -120 C-21 42 309 10 222 135 S170 209 279 263 S349 414 469 510"/>
+<path transform="rotate(-26.8 200 200)" d="M-94 -120 C-9 42 321 10 234 135 S182 209 291 263 S361 414 481 510"/>
+<path transform="rotate(-26 200 200)" d="M-82 -120 C3 42 333 10 246 135 S194 209 303 263 S373 414 493 510"/>
+<path transform="rotate(-25.2 200 200)" d="M-70 -120 C15 42 345 10 258 135 S206 209 315 263 S385 414 505 510"/>
+<path transform="rotate(-24.4 200 200)" d="M-58 -120 C27 42 357 10 270 135 S218 209 327 263 S397 414 517 510"/>
+<path transform="rotate(-23.6 200 200)" d="M-46 -120 C39 42 369 10 282 135 S230 209 339 263 S409 414 529 510"/>
+<path transform="rotate(-22.799999999999997 200 200)" d="M-34 -120 C51 42 381 10 294 135 S242 209 351 263 S421 414 541 510"/>
+<path transform="rotate(-22 200 200)" d="M-22 -120 C63 42 393 10 306 135 S254 209 363 263 S433 414 553 510"/>
+<path transform="rotate(-21.2 200 200)" d="M-10 -120 C75 42 405 10 318 135 S266 209 375 263 S445 414 565 510"/>
+<path transform="rotate(-20.4 200 200)" d="M2 -120 C87 42 417 10 330 135 S278 209 387 263 S457 414 577 510"/>
+<path transform="rotate(-19.6 200 200)" d="M14 -120 C99 42 429 10 342 135 S290 209 399 263 S469 414 589 510"/>
+<path transform="rotate(-18.799999999999997 200 200)" d="M26 -120 C111 42 441 10 354 135 S302 209 411 263 S481 414 601 510"/>
+<path transform="rotate(-18 200 200)" d="M38 -120 C123 42 453 10 366 135 S314 209 423 263 S493 414 613 510"/>
+<path transform="rotate(-17.2 200 200)" d="M50 -120 C135 42 465 10 378 135 S326 209 435 263 S505 414 625 510"/>
+<path transform="rotate(-16.4 200 200)" d="M62 -120 C147 42 477 10 390 135 S338 209 447 263 S517 414 637 510"/>
+<path transform="rotate(-15.599999999999998 200 200)" d="M74 -120 C159 42 489 10 402 135 S350 209 459 263 S529 414 649 510"/>
+<path transform="rotate(-14.799999999999997 200 200)" d="M86 -120 C171 42 501 10 414 135 S362 209 471 263 S541 414 661 510"/>
+<path transform="rotate(-14 200 200)" d="M98 -120 C183 42 513 10 426 135 S374 209 483 263 S553 414 673 510"/>
+<path transform="rotate(-13.2 200 200)" d="M110 -120 C195 42 525 10 438 135 S386 209 495 263 S565 414 685 510"/>
+<path transform="rotate(-12.399999999999999 200 200)" d="M122 -120 C207 42 537 10 450 135 S398 209 507 263 S577 414 697 510"/>
+<path transform="rotate(-11.599999999999998 200 200)" d="M134 -120 C219 42 549 10 462 135 S410 209 519 263 S589 414 709 510"/>
+<path transform="rotate(-10.799999999999997 200 200)" d="M146 -120 C231 42 561 10 474 135 S422 209 531 263 S601 414 721 510"/>
+<path transform="rotate(-10 200 200)" d="M158 -120 C243 42 573 10 486 135 S434 209 543 263 S613 414 733 510"/>
+<path transform="rotate(-9.2 200 200)" d="M170 -120 C255 42 585 10 498 135 S446 209 555 263 S625 414 745 510"/>
+<path transform="rotate(-8.399999999999999 200 200)" d="M182 -120 C267 42 597 10 510 135 S458 209 567 263 S637 414 757 510"/>
+<path transform="rotate(-7.599999999999998 200 200)" d="M194 -120 C279 42 609 10 522 135 S470 209 579 263 S649 414 769 510"/>
+<path transform="rotate(-6.799999999999997 200 200)" d="M206 -120 C291 42 621 10 534 135 S482 209 591 263 S661 414 781 510"/>
+</g>
+<path d="M0 0H400V62H0ZM0 352H400V400H0Z" fill="url(#ink)"/>
+<g font-family="Arial,sans-serif" font-weight="900" fill="#17120f"><text x="17" y="43" font-size="37" letter-spacing="-2.2">SETPORT</text><text x="381" y="40" text-anchor="end" font-size="18">SP—01</text>
+<text x="18" y="382" font-size="15" letter-spacing=".9">STEREO</text></g>
+<path stroke="#17120f" stroke-width="20" stroke-dasharray="3 3 1 3 5 2 2 2 2 3 6 2 1 2 3 2 2 2" d="M263 375h120"/>
+<rect width="400" height="400" filter="url(#noise)" opacity=".28" style="mix-blend-mode:overlay"/>
+<rect x="1" y="1" width="398" height="398" stroke="white" opacity=".2" fill="none" stroke-width="2"/>
+</svg>

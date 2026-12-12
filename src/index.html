@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111113" />
+    <title>SetPort · Biblioteca</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="preload" href="/dmsans.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/ui.js" defer></script>
+    <script src="/player.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand"><img src="/icon.svg" width="38" height="36" alt="" />SetPort</div>
+        <div class="import">
+          <div class="inputbox">
+            <span data-icon="link"></span
+            ><input
+              type="url"
+              id="url"
+              autocomplete="off"
+              aria-label="Link da playlist do Spotify"
+              placeholder="Cole o link de uma playlist do Spotify"
+            />
+            <button id="import" aria-label="Importar playlist" data-lock data-icon="arrow">
+              Importar
+            </button>
+          </div>
+          <button id="fromCsv" data-lock data-icon="file" aria-label="Abrir CSV">Abrir CSV</button
+          ><input type="file" accept=".csv,.tsv,text/csv" id="csv" hidden />
+        </div>
+        <div class="top-actions">
+          <button
+            id="guide"
+            class="square"
+            data-icon="help"
+            title="Como usar o SetPort"
+            aria-label="Como usar"
+          ></button>
+          <button id="connect" data-lock>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11.4" fill="#1ed760" />
+              <path
+                d="M5 8.7Q12 6.4 19 10M6 12.4Q12 10.5 17.6 13.4M6.8 15.8Q12 14.3 16.5 16.7"
+                fill="none"
+                stroke="#111"
+                stroke-width="1.85"
+                stroke-linecap="round"
+              /></svg
+            ><span>Conectar Spotify</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div id="notice" role="alert" hidden></div>
+    <main>
+      <section class="content" aria-label="Biblioteca">
+        <div class="summary">
+          <div class="sleeve" aria-hidden="true">
+            <div class="vinyl"></div>
+            <img src="/sleeve.svg" alt="" />
+          </div>
+          <div class="meta">
+            <div id="origin"></div>
+            <div class="headline">
+              <h1 id="name">Carregando…</h1>
+              <button
+                id="rename"
+                class="square"
+                data-icon="edit"
+                data-lock
+                title="Renomear set"
+                aria-label="Renomear set"
+              ></button>
+            </div>
+            <div id="stats"></div>
+            <div class="albumActions">
+              <button id="listenSet" data-icon="play" hidden>Ouvir set</button>
+              <button id="archive" class="plain" data-icon="folder" hidden>Abrir pasta</button>
+              <button class="plain" id="restore" data-icon="restore" data-lock hidden>
+                Lista inicial
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div id="tabs" role="group" aria-label="Filtrar faixas">
+            <button class="active" data-filter="all">Todas <b>0</b></button>
+            <button data-filter="ok">Salvas <b>0</b></button>
+            <button data-filter="todo">Pendentes <b>0</b></button>
+          </div>
+          <div class="tools">
+            <label class="inputbox search"
+              ><span data-icon="search"></span
+              ><input
+                type="search"
+                id="query"
+                aria-label="Filtrar por título ou artista"
+                placeholder="Buscar faixa"
+              /><kbd>/</kbd></label
+            >
+            <button
+              id="select"
+              data-lock
+              data-icon="select"
+              aria-pressed="false"
+              title="Selecionar faixas"
+              aria-label="Selecionar faixas"
+            >
+              Selecionar
+            </button>
+          </div>
+        </div>
+        <div id="selection" hidden>
+          <label
+            ><input type="checkbox" id="checkAll" data-lock /> <span id="selectionCount"></span></label
+          ><button id="clearSelection" data-lock class="plain">Cancelar seleção</button>
+        </div>
+        <div class="table" aria-label="Faixas da playlist">
+          <div class="trow head">
+            <button data-sort="pos" aria-label="Ordem da playlist">#</button>
+            <button data-sort="title">Faixa</button>
+            <button class="measure" data-sort="bpm">BPM</button>
+            <button class="measure" data-sort="ms">Duração</button>
+            <span class="source">Fonte</span><span class="state">Status</span><span></span>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </section>
+      <aside id="aside" aria-label="Preparar set">
+        <div id="panel">
+          <div class="panelTitle">
+            <h2 data-icon="sliders">Preparar set</h2>
+            <button id="closePanel" class="square" data-icon="x" aria-label="Fechar opções"></button>
+          </div>
+          <div class="settings">
+            <section class="block">
+              <h3>Formato de saída</h3>
+              <div class="choice" role="group" aria-label="Formato de saída">
+                <button id="wav" aria-pressed="true" data-lock>
+                  <strong>WAV</strong><small>PCM · 24 bits</small>
+                </button>
+                <button id="mp3" aria-pressed="false" data-lock>
+                  <strong>MP3</strong><small>320 kbps</small>
+                </button>
+              </div>
+              <label id="fallbackLabel" class="tick"
+                ><input type="checkbox" id="fallback" data-lock checked />Usar MP3 se o WAV falhar</label
+              >
+              <p id="formatNote" hidden>
+                MP3 a 320 kbps. Arquivos MP3 locais mantêm a qualidade original.
+              </p>
+            </section>
+            <section class="block sources">
+              <h3>Fontes de áudio</h3>
+              <label class="checkrow" id="reuseLabel" hidden
+                ><span data-icon="disc">Usar faixas salvas</span
+                ><input type="checkbox" class="switch" id="reuse" data-lock checked
+              /></label>
+              <label class="checkrow"
+                ><span data-icon="video">Buscar no YouTube</span
+                ><input type="checkbox" class="switch" id="online" data-lock checked
+              /></label>
+              <p id="onlineHelp" hidden></p>
+              <div class="folders">
+                <button data-icon="folderPlus" id="library" class="plain" data-lock>
+                  Adicionar biblioteca</button
+                ><button
+                  class="square"
+                  id="removeLib"
+                  title="Desvincular biblioteca"
+                  aria-label="Desvincular biblioteca"
+                  data-lock
+                  data-icon="x"
+                  hidden
+                ></button>
+              </div>
+              <p id="libPath" hidden></p>
+            </section>
+            <section class="block dest">
+              <h3>Salvar em</h3>
+              <button id="destination" data-lock>
+                <span data-icon="folder"></span><span id="folder"></span><span data-icon="edit"></span>
+              </button>
+            </section>
+          </div>
+          <div class="export">
+            <div class="result" aria-live="polite" hidden>
+              <strong id="resTitle"></strong><progress id="progress" max="1" value="0"></progress>
+              <p id="detail"></p>
+            </div>
+            <div id="total"></div>
+            <button class="primary" id="run" data-icon="download">Baixar playlist</button>
+            <button id="open" class="primary" data-icon="folder" hidden>Abrir pasta do set</button>
+            <p class="hint">Inclui playlist M3U8 e relatório CSV</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+    <button id="mobileExport" class="primary" data-icon="sliders">Preparar set</button>
+    <footer id="player" hidden aria-label="Reprodutor de áudio">
+      <div class="deck">
+        <div class="now">
+          <div id="art"></div>
+          <button id="locate" title="Mostrar na lista">
+            <strong id="song"></strong><small id="artist"></small>
+          </button>
+        </div>
+        <div class="transport">
+          <button id="prev" data-icon="prev" class="square" aria-label="Faixa anterior"></button>
+          <button
+            id="play"
+            data-icon="play"
+            title="Reproduzir (espaço)"
+            aria-label="Reproduzir"
+          ></button>
+          <button id="next" data-icon="next" class="square" aria-label="Próxima faixa"></button>
+        </div>
+        <div class="timeline">
+          <time id="elapsed">0:00</time>
+          <label class="wave"
+            ><canvas id="wave"></canvas
+            ><input
+              id="seek"
+              aria-label="Posição na música"
+              type="range"
+              min="0"
+              max="1000"
+              value="0" /></label
+          ><time id="length"></time>
+        </div>
+        <div class="gain">
+          <button id="mute" class="square" data-icon="volume" aria-label="Silenciar"></button
+          ><input id="volume" type="range" min="0" max="1" value="0.75" step=".01" aria-label="Volume" />
+        </div>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+    </footer>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="dhead">
+        <h2 id="heading"></h2>
+        <button aria-label="Fechar" class="square" id="close" data-icon="x"></button>
+      </div>
+      <div id="dialogBody"></div>
+    </dialog>
+    <template id="how">
+      <p>
+        Importe uma playlist sua pelo link do Spotify ou abra um CSV com as colunas <b>Título</b> e
+        <b>Artista</b>. Também dá para arrastar o CSV até a janela.
+      </p>
+      <ol>
+        <li>
+          Selecione as faixas ou mantenha a lista completa. A ordenação por BPM e duração só altera a
+          visualização.
+        </li>
+        <li>
+          Use o menu de cada faixa para vincular um arquivo ou trocar o vídeo. Para baixar do YouTube,
+          use apenas músicas que você tem autorização para salvar. O WAV preserva o áudio decodificado e
+          não recupera qualidade perdida.
+        </li>
+        <li>
+          Escolha a pasta e o formato. O SetPort cria outra pasta a cada exportação, com as músicas em
+          ordem, uma lista M3U8 e um relatório CSV.
+        </li>
+      </ol>
+      <p>
+        Ouça as faixas disponíveis na capa de cada música. A barra de espaço pausa ou retoma o áudio. Use
+        a tecla <kbd>/</kbd> para buscar.
+      </p>
+      <p>
+        Feche a aba para encerrar o app. O servidor local para após 90 segundos sem atividade e com o
+        processamento concluído.
+      </p>
+    </template>
+    <template id="login">
+      <p>
+        Para importar uma playlist pelo link, você precisa de um app pessoal do Spotify e uma conta
+        Premium. Você também pode abrir um CSV sem login.
+      </p>
+      <ol>
+        <li>
+          Abra o
+          <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer"
+            >painel do Spotify</a
+          >, clique em <b>Create app</b> e escolha Web API.
+        </li>
+        <li>Em <b>Redirect URIs</b>, adicione o endereço abaixo e salve.</li>
+      </ol>
+      <div class="copy">
+        <code>http://127.0.0.1:8765/callback</code><button id="copyUri">Copiar</button>
+      </div>
+      <label for="client">Client ID do app</label
+      ><input id="client" autocomplete="off" placeholder="32 caracteres" maxlength="32" />
+      <p>
+        O acesso é de leitura e inclui listas privadas. Use apenas o Client ID. O login abre no Spotify e
+        o token fica na memória local.
+      </p>
+      <button id="authorize" class="primary">Continuar no Spotify</button>
+      <p id="loginFeedback" role="alert"></p>
+    </template>
+  </body>
+</html>
