@@ -201,7 +201,7 @@ function render(m) {
   $("rename").hidden = !n;
   $("restore").hidden = !m.sample || m.linked;
   $("archive").hidden = !m.archive;
-  $("reuseLabel").hidden = !m.archive;
+  $("reuseLabel").hidden = !Object.keys(m.available).length;
   const times = tracks.reduce((v, t) => v + t.ms, 0),
     bpms = tracks.map((t) => Math.round(t.bpm)).filter(Boolean);
   const stats = $("stats");
@@ -286,7 +286,7 @@ function calc() {
     (t, i) =>
       (selected && !selected.has(i)) ||
       m.manual[i] ||
-      (m.archive && $("reuse").checked && m.available[i] && !m.videos[i]),
+      ($("reuse").checked && m.available[i]),
   );
   const label = m.busy ? "Parar" : !$("online").checked || local ? "Exportar set" : "Baixar playlist";
   caption("run", label, m.busy ? "stop" : "download");

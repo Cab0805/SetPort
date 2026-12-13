@@ -172,6 +172,9 @@ def test_browser(tmp_path, monkeypatch):
                 "aria-label", "Ativar áudio"
             )
             assert len(list(Path(state.result["folder"]).glob("*.wav"))) == 2
+            expect(page.locator("#reuseLabel")).to_be_visible()
+            page.locator("#removeLib").click()
+            expect(page.locator("#libPath")).to_be_hidden()
             page.locator("#mp3").click()
             page.locator("#run").click()
             expect(page.locator("#run")).to_contain_text("Parar")

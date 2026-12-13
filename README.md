@@ -21,6 +21,8 @@ Prepare um set de DJ a partir de uma playlist do Spotify ou de um CSV. Confira a
 
 **Abrir pasta do set** mostra os resultados. Mantenha a playlist e os arquivos de áudio juntos ao copiar para outro dispositivo. Em caso de falha, filtre **Pendentes**, corrija as fontes e selecione as faixas a processar.
 
+Com **Usar faixas salvas** ativo, novas exportações reaproveitam os arquivos disponíveis nesta sessão. Você pode trocar de WAV para MP3 sem baixar novamente. Para buscar outra cópia, desative essa opção ou escolha uma nova fonte no menu da faixa.
+
 | Controle | Uso |
 | --- | --- |
 | Capa da faixa | Reproduzir um arquivo local disponível |
