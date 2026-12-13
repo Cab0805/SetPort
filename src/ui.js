@@ -1,7 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
-  folder: "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  folder:
+    "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1",
   link: "M9 15l6-6m-5-2 2-2a5 5 0 1 1 7 7l-2 2m-3 3-2 2a5 5 0 1 1-7-7l2-2",
   arrow: "M4 12h16m-7-7 7 7-7 7",
@@ -12,7 +13,8 @@ const paths = {
   search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5",
   sliders:
     "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
-  video: "M3 5.5Q12 4 21 5.5Q23 12 21 18.5Q12 20 3 18.5Q1 12 3 5.5ZM10 9L15 12L10 15Z",
+  video:
+    "M3 5.5Q12 4 21 5.5Q23 12 21 18.5Q12 20 3 18.5Q1 12 3 5.5ZM10 9L15 12L10 15Z",
   paper: "M21 10 11 20a6 6 0 1 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l9-9",
   restore: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
   stop: "M5 5h14v14H5Z",
@@ -33,7 +35,8 @@ Object.assign(paths, {
   bpm: "M2 13h4l3-9 5.5 16 3-10 1 3H22",
   sort: "M5 9l7 7 7-7",
   more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
-  folderPlus: "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM9 13h6m-3-3v6",
+  folderPlus:
+    "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM9 13h6m-3-3v6",
 });
 function make(tag, cls, txt) {
   const n = document.createElement(tag);
@@ -62,7 +65,9 @@ function icon(id) {
 function caption(id, txt, ic) {
   $(id).replaceChildren(icon(ic), document.createTextNode(txt));
 }
-document.querySelectorAll("[data-icon]").forEach((b) => b.prepend(icon(b.dataset.icon)));
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((b) => b.prepend(icon(b.dataset.icon)));
 let session = location.hash.slice(1) || sessionStorage.getItem("access") || "";
 if (location.hash) {
   sessionStorage.setItem("access", session);
@@ -103,10 +108,13 @@ let selected = null,
   current = -1;
 const panelMQ = matchMedia("(max-width:940px)");
 function controls() {
-  document.querySelectorAll("[data-lock]").forEach((b) => (b.disabled = locked || !!model?.busy));
+  document
+    .querySelectorAll("[data-lock]")
+    .forEach((b) => (b.disabled = locked || !!model?.busy));
   if (!model?.playlist.own) $("online").disabled = true;
   $("url").disabled = locked || !!model?.busy;
-  $("run").disabled = locked || !model?.rows.length || (!model.busy && selected?.size === 0);
+  $("run").disabled =
+    locked || !model?.rows.length || (!model.busy && selected?.size === 0);
   $("select").disabled = locked || !!model?.busy || !model?.rows.length;
 }
 async function act(action, params = {}) {
@@ -114,13 +122,15 @@ async function act(action, params = {}) {
   locked = true;
   controls();
   notice();
-  if (action === "spotify") caption("import", "Importando…", "arrow");
+  if (["spotify", "public"].includes(action))
+    caption("import", "Importando…", "arrow");
   try {
     const data = await api(action, params);
-    if (["csv", "sample", "spotify", "logout"].includes(action)) {
+    if (["csv", "sample", "spotify", "public", "logout"].includes(action)) {
       filter = "all";
       $("query").value = "";
       $("url").value = "";
+      toggleImport(false);
       selected = null;
       sort = "pos";
       sign = 1;
@@ -131,13 +141,23 @@ async function act(action, params = {}) {
       document.querySelector(".content").scrollTop = 0;
     }
     if (data.playlist) render(data);
+    if (action === "public") {
+      $("welcome").close();
+      $("publicUrl").value = "";
+      notice(
+        count(data.playlist.tracks.length) +
+          " na versão pública. Se faltarem faixas, importe por CSV.",
+      );
+    }
   } catch (e) {
-    notice(e.message);
+    if ($("welcome").open) $("feedback").textContent = e.message;
+    else notice(e.message);
     collapse();
   } finally {
     locked = false;
     controls();
-    if (action === "spotify") caption("import", "Importar", "arrow");
+    if (["spotify", "public"].includes(action))
+      caption("import", "Importar", "arrow");
   }
 }
 const pad = (i) => String(i).padStart(2, "0");
@@ -173,6 +193,8 @@ function count(n) {
 }
 function render(m) {
   const prev = model;
+  if (m.result.folder && m.result.folder !== prev?.result.folder)
+    recentSets.unshift([setName || m.playlist.name, m.result.folder]);
   model = m;
   const pl = m.playlist,
     tracks = pl.tracks,
@@ -180,9 +202,12 @@ function render(m) {
   if (!pl.own) $("online").checked = false;
   else if (prev && !prev.playlist.own) $("online").checked = true;
   $("onlineHelp").hidden = !!pl.own;
-  $("onlineHelp").textContent = "Playlist de outra conta. Use uma biblioteca local.";
+  $("onlineHelp").textContent =
+    "Use arquivos locais para playlists sem titularidade confirmada.";
   $("searchHelp").hidden = !pl.own;
-  $("connect").querySelector("span").textContent = m.connected ? "Desconectar" : "Conectar Spotify";
+  $("connect").querySelector("span").textContent = m.connected
+    ? "Desconectar"
+    : "Conectar Spotify";
   const origin = $("origin");
   origin.replaceChildren();
   if (spotifyLink(pl.url)) {
@@ -194,8 +219,13 @@ function render(m) {
     a.title = "Playlist no Spotify · " + pl.name;
     origin.append(a);
   }
-  origin.append(make("span", "", pl.url ? "Playlist" : n ? "Lista local" : "Biblioteca"));
-  initialName = !/[\p{L}\p{N}]/u.test(pl.name) && m.linked ? "Set 01" : pl.name;
+  origin.append(
+    make("span", "", pl.url ? "Playlist" : n ? "Lista local" : "Biblioteca"),
+  );
+  initialName =
+    !/[\p{L}\p{N}]/u.test(pl.name) && (m.linked || pl.matched_sample)
+      ? "Set 01"
+      : pl.name;
   setName = setName || initialName;
   $("name").textContent = setName;
   $("name").title = setName;
@@ -216,16 +246,29 @@ function render(m) {
     if (bpms.length) {
       const min = Math.min(...bpms),
         max = Math.max(...bpms);
-      stats.append(metaIcon("bpm", (min === max ? min : min + "–" + max) + " BPM"));
+      stats.append(
+        metaIcon("bpm", (min === max ? min : min + "–" + max) + " BPM"),
+      );
     }
   } else stats.textContent = "Cole um link ou abra um CSV para começar.";
-  $("folder").textContent = m.destination.split(/[\\/]/).filter(Boolean).slice(-2).join("  /  ");
+  $("folder").textContent = m.destination
+    .split(/[\\/]/)
+    .filter(Boolean)
+    .slice(-2)
+    .join("  /  ");
   $("destination").title = m.destination;
-  $("destination").setAttribute("aria-label", "Alterar pasta de destino · " + m.destination);
+  $("destination").setAttribute(
+    "aria-label",
+    "Alterar pasta de destino · " + m.destination,
+  );
   $("libPath").title = m.library;
   $("libPath").textContent = m.library;
   $("libPath").hidden = !m.library;
-  caption("library", m.library ? "Trocar biblioteca" : "Adicionar biblioteca", "folderPlus");
+  caption(
+    "library",
+    m.library ? "Trocar biblioteca" : "Adicionar biblioteca",
+    "folderPlus",
+  );
   $("removeLib").hidden = !m.library;
   const done = !!m.result.folder,
     total = m.result.total || m.order.length || n;
@@ -235,17 +278,17 @@ function render(m) {
   document.querySelector(".result").hidden = !m.busy && !done && !m.error;
   $("resTitle").textContent = m.busy
     ? "Preparando · " + m.done + " de " + total
-    : m.error ? "Não foi possível exportar" : (m.result.stopped ? "Interrompido" : "Concluído") +
-      " · " +
-      m.result.ok +
-      " de " +
-      total +
-      " salvas";
+    : m.error
+      ? "Não foi possível exportar"
+      : (m.result.stopped ? "Interrompido" : "Concluído") +
+        " · " +
+        m.result.ok +
+        " de " +
+        total +
+        " salvas";
   $("detail").textContent = m.busy
     ? m.message
-    : m.error || (total - m.result.ok
-      ? "Revise as faixas pendentes."
-      : "");
+    : m.error || (total - m.result.ok ? "Revise as faixas pendentes." : "");
   $("progress").max = Math.max(total, 1);
   $("progress").value = m.busy ? m.done : m.result.ok || 0;
   $("progress").hidden = !m.busy;
@@ -254,8 +297,7 @@ function render(m) {
   controls();
   syncDeck();
   if (interval) clearTimeout(interval);
-  if (m.busy)
-    interval = setTimeout(refreshState, 750);
+  if (m.busy) interval = setTimeout(refreshState, 750);
   if (prev?.busy && !m.busy) $("panel").scrollTop = $("panel").scrollHeight;
 }
 async function refreshState() {
@@ -273,7 +315,10 @@ function calc() {
   const ms = list.reduce((a, t) => a + t.ms, 0);
   const total = $("total");
   total.replaceChildren();
-  const approx = ms && list.every((t) => t.ms) ? (ms / 1000) * (mode === "wav" ? 288000 : 40000) : 0;
+  const approx =
+    ms && list.every((t) => t.ms)
+      ? (ms / 1000) * (mode === "wav" ? 288000 : 40000)
+      : 0;
   total.append(
     make("b", "", count(list.length)),
     make(
@@ -282,30 +327,54 @@ function calc() {
       approx
         ? "≈ " +
             (approx > 1e9
-              ? (approx / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " GB"
+              ? (approx / 1e9).toLocaleString("pt-BR", {
+                  maximumFractionDigits: 2,
+                }) + " GB"
               : Math.ceil(approx / 1e6) + " MB")
         : mode,
     ),
   );
-  total.title = "Estimativa para áudio estéreo a 48 kHz. A duração e a fonte podem variar.";
+  total.title =
+    "Estimativa para áudio estéreo a 48 kHz. A duração e a fonte podem variar.";
   const local = m.playlist.tracks.every(
     (t, i) =>
       (selected && !selected.has(i)) ||
       m.manual[i] ||
       ($("reuse").checked && m.available[i]),
   );
-  const label = m.busy ? "Parar" : !$("online").checked || local ? "Exportar set" : "Baixar playlist";
+  const label = m.busy
+    ? "Parar"
+    : !$("online").checked || local
+      ? "Exportar set"
+      : "Baixar playlist";
   caption("run", label, m.busy ? "stop" : "download");
+  $("format").value = mode;
+  $("summaryInfo").replaceChildren(
+    make(
+      "strong",
+      "",
+      count(list.length) +
+        (list.length === 1 ? " selecionada" : " selecionadas"),
+    ),
+    make(
+      "small",
+      "",
+      [$("folder").textContent, approx ? total.lastChild.textContent : ""]
+        .filter(Boolean)
+        .join("  ·  "),
+    ),
+  );
   caption(
     "mobileExport",
     m.busy
       ? "Preparando · " + m.done + "/" + m.order.length
       : m.result.folder
         ? "Ver resultado"
-        : "Preparar set · " + mode.toUpperCase(),
-    "sliders",
+        : "Exportar set",
+    "download",
   );
-  $("run").disabled = locked || !m.rows.length || (!m.busy && selected?.size === 0);
+  $("run").disabled =
+    locked || !m.rows.length || (!m.busy && selected?.size === 0);
   document.body.classList.toggle("working", m.busy);
 }
 function findText(s) {
@@ -327,7 +396,9 @@ function art(t, i) {
   el.style.setProperty("--h", String((i * 79 + 14) % 360));
   el.append(icon("disc"));
   if (
-    /^https:\/\/(?:i\.scdn\.co|image-cdn-(?:ak|fa)\.spotifycdn\.com)\/image\/[a-f0-9]+$/.test(t.cover)
+    /^https:\/\/(?:i\.scdn\.co|image-cdn-(?:ak|fa)\.spotifycdn\.com)\/image\/[a-f0-9]+$/.test(
+      t.cover,
+    )
   ) {
     const img = make("img");
     img.alt = "";
@@ -344,15 +415,21 @@ function videoUrl(i) {
     row = m.rows[i],
     key = m.videos[i] || t.youtube?.id;
   if (m.manual[i]) return "";
-  if (row.source && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(row.source)) return row.source;
+  if (row.source && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(row.source))
+    return row.source;
   return key
     ? "https://www.youtube.com/watch?v=" +
         key +
-        (t.youtube?.clip && !m.videos[i] ? "&t=" + Math.floor(t.youtube.clip[0]) + "s" : "")
+        (t.youtube?.clip && !m.videos[i]
+          ? "&t=" + Math.floor(t.youtube.clip[0]) + "s"
+          : "")
     : "";
 }
 function isSaved(i) {
-  return model.rows[i].state === "ok" || (!!model.available[i] && model.rows[i].state === "wait");
+  return (
+    model.rows[i].state === "ok" ||
+    (!!model.available[i] && model.rows[i].state === "wait")
+  );
 }
 function canPlay(i) {
   return !!(model.available[i] || model.manual[i]);
@@ -422,7 +499,9 @@ function drawRows() {
     }
     const cover = art(t, i);
     if (canPlay(i)) {
-      const listen = smallButton("Ouvir " + t.title, "play", () => cue(i, true));
+      const listen = smallButton("Ouvir " + t.title, "play", () =>
+        cue(i, true),
+      );
       listen.className = "listen";
       listen.dataset.focus = "play" + i;
       listen.prepend(cover);
@@ -430,11 +509,14 @@ function drawRows() {
       track.append(listen);
     } else track.append(cover);
     const copy = make("div", "copyTrack");
-    const title = spotifyLink(t.url) ? external(t.url, t.title) : make("strong", "", t.title);
+    const title = spotifyLink(t.url)
+      ? external(t.url, t.title)
+      : make("strong", "", t.title);
     title.title = t.title;
     copy.append(title, make("small", "", t.artists.join(", ")));
     if (manual) copy.append(make("em", "", "Vinculado · " + manual));
-    if (m.videos[i] && !isSaved(i)) copy.append(make("em", "", "Vídeo escolhido"));
+    if (m.videos[i] && !isSaved(i))
+      copy.append(make("em", "", "Vídeo escolhido"));
     if (row.info && status !== "ok") copy.append(make("em", "warn", row.info));
     track.append(copy);
     const bpm = t.bpm ? Math.round(t.bpm) : "—";
@@ -442,11 +524,16 @@ function drawRows() {
     const source = link ? external(link, "", "source") : make("span", "source");
     if (link) {
       source.append(icon("video"), "YouTube");
-      source.title = (row.channel || t.youtube?.channel || "Abrir no YouTube") + " ↗";
+      source.title =
+        (row.channel || t.youtube?.channel || "Abrir no YouTube") + " ↗";
     } else
       source.append(
         icon(manual || isSaved(i) ? "folder" : "search"),
-        manual || isSaved(i) ? "Local" : $("online").checked ? "Busca" : "Biblioteca",
+        manual || isSaved(i)
+          ? "Local"
+          : $("online").checked
+            ? "Busca"
+            : "Biblioteca",
       );
     const busy = m.busy && m.order[m.done] === i;
     const saved = isSaved(i) && !["missing", "error"].includes(status);
@@ -454,24 +541,46 @@ function drawRows() {
       ? "Em curso"
       : saved
         ? "Salva"
-        : { missing: "Pendente", error: "Erro", skip: "Ignorada", wait: manual ? "Local" : "Na fila" }[
-            status
-          ];
-    const badge = make("span", "state " + (busy ? "busy" : saved ? "ok" : status));
-    badge.append(icon(busy ? "clock" : saved ? "ok" : status === "wait" ? "clock" : "help"), label);
+        : {
+            missing: "Pendente",
+            error: "Erro",
+            skip: "Ignorada",
+            wait: manual ? "Local" : "Na fila",
+          }[status];
+    const badge = make(
+      "span",
+      "state " + (busy ? "busy" : saved ? "ok" : status),
+    );
+    badge.append(
+      icon(
+        busy ? "clock" : saved ? "ok" : status === "wait" ? "clock" : "help",
+      ),
+      label,
+    );
     badge.title = row.info || m.available[i] || label;
     if (!t.skip) {
-      const b = smallButton("Opções de " + t.title, "more", () => options(t, i));
+      const b = smallButton("Opções de " + t.title, "more", () =>
+        options(t, i),
+      );
       b.dataset.lock = "";
       b.dataset.focus = "more" + i;
       b.disabled = m.busy || locked;
       actions.append(b);
     }
+    if (busy || status === "error" || status === "missing")
+      copy.append(make("em", "", label));
     item.append(
       num,
       track,
       make("span", "measure", bpm),
       make("span", "measure", duration(t.ms)),
+      make(
+        "span",
+        "kind",
+        m.available[i] ||
+          m.manual[i]?.split(".").pop()?.toUpperCase() ||
+          mode.toUpperCase(),
+      ),
       source,
       badge,
       actions,
@@ -504,7 +613,11 @@ function drawRows() {
       empty.append(reset);
     } else {
       empty.append(
-        make("p", "", "Cole o link do Spotify acima ou arraste um arquivo CSV para esta janela."),
+        make(
+          "p",
+          "",
+          "Cole o link do Spotify acima ou arraste um arquivo CSV para esta janela.",
+        ),
       );
       const start = make("button", "empty-import", "Abrir CSV");
       start.append(icon("arrow"));
@@ -513,7 +626,10 @@ function drawRows() {
       const steps = make("ol", "getting-started");
       for (const [title, detail] of [
         ["Importe sua lista", "Spotify ou CSV, na ordem do seu set."],
-        ["Encontre o áudio", "Busca automática no YouTube ou biblioteca local."],
+        [
+          "Encontre o áudio",
+          "Busca automática no YouTube ou biblioteca local.",
+        ],
         ["Exporte para tocar", "WAV ou MP3, com playlist e relatório."],
       ]) {
         const step = make("li");
@@ -527,7 +643,9 @@ function drawRows() {
         a.download = "SetPort.csv";
         a.href = URL.createObjectURL(
           new Blob(
-            ["\uFEFFTítulo;Artista;Duração (ms);BPM\r\nMinha música;Meu artista;180000;124\r\n"],
+            [
+              "\uFEFFTítulo;Artista;Duração (ms);BPM\r\nMinha música;Meu artista;180000;124\r\n",
+            ],
             { type: "text/csv;charset=utf-8" },
           ),
         );
@@ -540,7 +658,10 @@ function drawRows() {
   }
   $("rows").replaceChildren(frag);
   syncSelection();
-  if (active) document.querySelector('[data-focus="' + active + '"]')?.focus({ preventScroll: true });
+  if (active)
+    document
+      .querySelector('[data-focus="' + active + '"]')
+      ?.focus({ preventScroll: true });
 }
 function syncSelection() {
   $("selection").hidden = !selected;
@@ -550,7 +671,8 @@ function syncSelection() {
     $("checkAll").checked = visible.length > 0 && here === visible.length;
     $("checkAll").indeterminate = here > 0 && here < visible.length;
     $("selectionCount").textContent = selected.size
-      ? count(selected.size) + (selected.size === 1 ? " selecionada" : " selecionadas")
+      ? count(selected.size) +
+        (selected.size === 1 ? " selecionada" : " selecionadas")
       : "Selecionar visíveis";
   }
   calc();
@@ -563,11 +685,16 @@ function options(t, i) {
   const line = make(
     "p",
     "",
-    t.artists.join(", ") + " · " + duration(t.ms) + (t.bpm ? " · " + Math.round(t.bpm) + " BPM" : ""),
+    t.artists.join(", ") +
+      " · " +
+      duration(t.ms) +
+      (t.bpm ? " · " + Math.round(t.bpm) + " BPM" : ""),
   );
   box.append(line);
   if (row.info || m.available[i])
-    box.append(make("p", "statusLine", row.info || m.available[i] + " · Arquivo salvo"));
+    box.append(
+      make("p", "statusLine", row.info || m.available[i] + " · Arquivo salvo"),
+    );
   function choice(id, ic, txt, fn) {
     const btn = make("button", "menuAction");
     btn.id = id;
@@ -580,14 +707,17 @@ function options(t, i) {
   }
   if (canPlay(i)) choice("menuPlay", "play", "Ouvir faixa", () => cue(i, true));
   if (m.playlist.own)
-    choice("chooseVideo", "video", "Escolher vídeo do YouTube", () => videoDialog(t, i));
+    choice("chooseVideo", "video", "Escolher vídeo do YouTube", () =>
+      videoDialog(t, i),
+    );
   choice(
     "attach",
     m.manual[i] ? "x" : "paper",
     m.manual[i] ? "Desvincular arquivo" : "Vincular arquivo local",
     () => act(m.manual[i] ? "remove" : "pick", { idx: i, kind: "file" }),
   );
-  if (videoUrl(i)) box.append(external(videoUrl(i), "Abrir fonte no YouTube ↗", "link"));
+  if (videoUrl(i))
+    box.append(external(videoUrl(i), "Abrir fonte no YouTube ↗", "link"));
 }
 function show(title, template) {
   $("heading").textContent = title;
@@ -604,7 +734,9 @@ function videoDialog(t, i) {
   if (key) {
     const clip = !model.videos[i] && t.youtube?.clip;
     const video =
-      "https://www.youtube.com/watch?v=" + key + (clip ? "&t=" + Math.floor(clip[0]) + "s" : "");
+      "https://www.youtube.com/watch?v=" +
+      key +
+      (clip ? "&t=" + Math.floor(clip[0]) + "s" : "");
     box.append(external(video, "Abrir vídeo selecionado ↗", "link"));
     if (clip)
       box.append(
@@ -649,7 +781,9 @@ function videoDialog(t, i) {
     }
   };
   confirm.onclick = () =>
-    input.value.trim() ? save(input.value.trim()) : (err.textContent = "Cole o link do vídeo.");
+    input.value.trim()
+      ? save(input.value.trim())
+      : (err.textContent = "Cole o link do vídeo.");
   input.onkeydown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -681,7 +815,8 @@ function login(importAfter = false) {
       await navigator.clipboard.writeText("http://127.0.0.1:8765/callback");
       $("copyUri").textContent = "Copiado";
     } catch {
-      $("loginFeedback").textContent = "Selecione o endereço e copie com Ctrl+C.";
+      $("loginFeedback").textContent =
+        "Selecione o endereço e copie com Ctrl+C.";
     }
   };
   $("authorize").onclick = async () => {
@@ -698,7 +833,8 @@ function login(importAfter = false) {
           if ((await api("ping")).connected) {
             clearInterval(loginTimer);
             $("modal").close();
-            if (importAfter) await act("spotify", { url: $("url").value.trim() });
+            if (importAfter)
+              await act("spotify", { url: $("url").value.trim() });
             else await act("state");
           }
         } catch {
@@ -727,21 +863,23 @@ $("import").onclick = () => {
     return;
   }
   if (!model) return;
-  if (
-    !model.connected &&
-    model.sampleUrl &&
-    url.match(/[a-zA-Z0-9]{22}(?=\/?(?:[?#]|$))/)?.[0] ===
-      new URL(model.sampleUrl).pathname.split("/").pop()
-  ) {
-    act("sample");
-    return;
-  }
-  if (!model.connected) {
-    login(true);
-    return;
-  }
-  act("spotify", { url });
+  act(model.connected ? "spotify" : "public", { url });
 };
+$("enter").onclick = () => $("welcome").close();
+$("home").onclick = () => $("welcome").showModal();
+$("quickImport").onsubmit = async (e) => {
+  e.preventDefault();
+  if (locked || !model) return;
+  $("feedback").textContent = "Lendo a playlist pública…";
+  $("startImport").disabled = true;
+  await act("public", { url: $("publicUrl").value.trim() });
+  $("startImport").disabled = false;
+};
+$("welcome").onclose = () => {
+  sessionStorage.setItem("entered", "1");
+  $("feedback").textContent = "Sem login no Spotify.";
+};
+if (!sessionStorage.getItem("entered")) $("welcome").showModal();
 $("url").onkeydown = (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -761,7 +899,10 @@ async function upload(f) {
     return;
   }
   try {
-    await act("csv", { body: await f.text(), name: f.name.replace(/\.(tsv|csv)$/i, "") });
+    await act("csv", {
+      body: await f.text(),
+      name: f.name.replace(/\.(tsv|csv)$/i, ""),
+    });
   } catch {
     notice("Não foi possível ler o CSV.");
   }
@@ -826,7 +967,9 @@ $("rename").onclick = () => {
   input.select();
 };
 $("checkAll").onchange = (e) => {
-  visible.forEach((i) => (e.target.checked ? selected.add(i) : selected.delete(i)));
+  visible.forEach((i) =>
+    e.target.checked ? selected.add(i) : selected.delete(i),
+  );
   drawRows();
 };
 $("select").onclick = () => {
@@ -852,15 +995,17 @@ document.querySelectorAll("[data-filter]").forEach(
       drawRows();
     }),
 );
-for (const id of ["library", "destination"]) $(id).onclick = () => act("pick", { kind: id });
+for (const id of ["library", "destination"])
+  $(id).onclick = () => act("pick", { kind: id });
 $("removeLib").onclick = () => act("remove");
 for (const id of ["mp3", "wav"])
   $(id).onclick = () => {
     mode = id;
-    for (const name of ["mp3", "wav"]) $(name).setAttribute("aria-pressed", String(mode === name));
+    for (const name of ["mp3", "wav"])
+      $(name).setAttribute("aria-pressed", String(mode === name));
     $("fallbackLabel").hidden = mode === "mp3";
     $("formatNote").hidden = mode === "wav";
-    calc();
+    drawRows();
   };
 $("online").onchange = drawRows;
 $("reuse").onchange = calc;
@@ -881,15 +1026,42 @@ $("run").onclick = async () => {
 };
 $("open").onclick = () => act("open");
 $("archive").onclick = () => act("archive");
+const recentSets = [];
+$("recent").onclick = () => {
+  show("Histórico desta sessão");
+  if (!recentSets.length)
+    $("dialogBody").append(make("p", "", "Nenhuma exportação nesta sessão."));
+  for (const [name, folder] of recentSets)
+    $("dialogBody").append(make("strong", "", name), make("p", "", folder));
+};
+$("libraryTab").onclick = () => {
+  $("query").value = "";
+  filter = "all";
+  drawRows();
+  document.querySelector(".content").scrollTop = 0;
+};
+$("prefs").onclick = () => $("mobileExport").click();
+$("format").onchange = () => $($("format").value).click();
+function toggleImport(open) {
+  $("importBox").hidden = !open;
+  $("add").setAttribute("aria-expanded", String(open));
+  if (open) $("url").focus();
+}
+$("add").onclick = () => toggleImport($("importBox").hidden);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#add,#importBox,#modal")) toggleImport(false);
+});
 function collapse() {
   const shown = document.body.classList.contains("options");
   document.body.classList.remove("options");
-  for (const el of document.querySelectorAll("header,.content,footer,#mobileExport")) el.inert = false;
+  for (const el of document.querySelectorAll("header,.content,footer,.bottom"))
+    el.inert = false;
   if (shown) $("mobileExport").focus();
 }
 $("mobileExport").onclick = () => {
   document.body.classList.add("options");
-  for (const el of document.querySelectorAll("header,.content,footer,#mobileExport")) el.inert = true;
+  for (const el of document.querySelectorAll("header,.content,footer,.bottom"))
+    el.inert = true;
   $("closePanel").focus();
 };
 $("closePanel").onclick = collapse;
@@ -899,8 +1071,14 @@ $("aside").onclick = (e) => {
 panelMQ.addEventListener("change", collapse);
 document.addEventListener("keydown", (e) => {
   if ($("modal").open || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === "Escape" && document.body.classList.contains("options")) return collapse();
-  if (e.target.matches("input,textarea")) return;
+  if (e.key === "Escape" && document.body.classList.contains("options"))
+    return collapse();
+  if (document.body.classList.contains("options")) return;
+  if (e.key === "Escape" && !$("importBox").hidden) {
+    toggleImport(false);
+    return $("add").focus();
+  }
+  if (e.target.matches("input,textarea,select")) return;
   if (e.key === "/") {
     e.preventDefault();
     $("query").focus();
@@ -923,7 +1101,9 @@ window.addEventListener("DOMContentLoaded", () => act("state"));
 
 const small = matchMedia("(max-width:680px)");
 function updatePlaceholder() {
-  $("url").placeholder = small.matches ? "Link do Spotify" : "Cole o link de uma playlist do Spotify";
+  $("url").placeholder = small.matches
+    ? "Link do Spotify"
+    : "Cole o link de uma playlist do Spotify";
 }
 small.addEventListener("change", updatePlaceholder);
 updatePlaceholder();

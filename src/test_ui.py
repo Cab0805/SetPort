@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 import app
-from test_setport import base, playlist, song
+from test_setport import playlist, song
 
 
 def test_browser(tmp_path, monkeypatch):
@@ -40,6 +40,7 @@ def test_browser(tmp_path, monkeypatch):
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto("http://" + srv.host + "/#" + state.key)
+            page.locator("#enter").click()
             expect(page.locator("#rows .trow")).to_have_count(len(pl["tracks"]))
             assert page.locator("#name").inner_text() == (
                 "Set 01" if not re.search(r"\w", pl["name"]) else pl["name"]
@@ -69,7 +70,7 @@ def test_browser(tmp_path, monkeypatch):
             page.locator("[data-sort=pos]").click()
             page.reload()
             expect(page.locator("#rename")).to_be_visible()
-            page.keyboard.press("Tab")
+            page.locator("#add").press("Enter")
             expect(page.locator("#url")).to_be_focused()
             assert (
                 page.locator("#url").evaluate("e=>getComputedStyle(e).outlineWidth")
@@ -82,12 +83,7 @@ def test_browser(tmp_path, monkeypatch):
             page.locator("#import").click()
             expect(page.locator("#notice")).to_contain_text("válido")
             snap("error")
-            if pl.get("url"):
-                page.locator("#url").fill(pl["url"])
-                page.locator("#import").click()
-                expect(page.locator("#url")).to_have_value("", timeout=900)
-            page.locator("#url").fill(base.replace("AAAA", "BBBB"))
-            page.locator("#import").click()
+            page.locator("#connect").click()
             expect(page.locator("#client")).to_be_visible()
             page.locator("#authorize").click()
             expect(page.locator("#loginFeedback")).to_contain_text("32")
@@ -99,13 +95,17 @@ def test_browser(tmp_path, monkeypatch):
             page.locator("#query").fill("")
             expect(page.locator("#online")).to_be_checked()
             expect(page.locator("#fallback")).to_be_checked(timeout=900)
+            page.locator("#mobileExport").click()
             expect(page.locator("#fallbackLabel")).to_contain_text("MP3", timeout=900)
             page.locator("#mp3").click()
             expect(page.locator("#fallbackLabel")).to_be_hidden()
             expect(page.locator("#formatNote")).to_contain_text("320")
             expect(page.locator("#mp3")).to_have_attribute("aria-pressed", "true")
             page.locator("#wav").click()
+            page.keyboard.press("Escape")
+            page.locator("#add").click()
             page.locator("#url").fill("")
+            page.keyboard.press("Escape")
             expect(page.locator("#notice")).to_be_hidden()
             page.evaluate("window.scrollTo(0,0)")
             page.set_viewport_size({"width": 390, "height": 844})
@@ -135,6 +135,7 @@ def test_browser(tmp_path, monkeypatch):
                 }
             )
             expect(page.locator("#rows .trow")).to_have_count(2)
+            page.locator("#mobileExport").click()
             page.locator("#online").uncheck()
             page.locator("#library").click()
             expect(page.locator("#libPath")).to_contain_text("Acervo")
@@ -165,15 +166,18 @@ def test_browser(tmp_path, monkeypatch):
             assert interrupted == [True]
             page.unroute("**/api", intermittent)
             snap("partial")
+            page.keyboard.press("Escape")
             page.locator("[data-filter=todo]").click()
             expect(page.locator("#rows .trow")).to_have_count(1)
             page.locator(".actions button").first.click()
             page.locator("#attach").click()
             expect(page.locator("#rows")).to_contain_text("Vinculado")
             page.locator("[data-filter=all]").click()
+            page.locator("#mobileExport").click()
             page.locator("#run").click()
             expect(page.locator("#resTitle")).to_contain_text("2 de 2 salvas")
             snap("success")
+            page.keyboard.press("Escape")
             page.locator("#play").click()
             page.wait_for_function(
                 "()=>document.querySelector('#audio').currentTime>0", timeout=4500
@@ -187,6 +191,7 @@ def test_browser(tmp_path, monkeypatch):
                 "aria-label", "Ativar áudio"
             )
             assert len(list(Path(state.result["folder"]).glob("*.wav"))) == 2
+            page.locator("#mobileExport").click()
             expect(page.locator("#reuseLabel")).to_be_visible()
             page.locator("#removeLib").click()
             expect(page.locator("#libPath")).to_be_hidden()
@@ -196,6 +201,7 @@ def test_browser(tmp_path, monkeypatch):
             expect(page.locator("#resTitle")).to_contain_text("2 de 2 salvas")
             assert len(list(Path(state.result["folder"]).glob("*.mp3"))) == 2
             snap("mp3")
+            page.keyboard.press("Escape")
             page.locator("#restore").click()
             expect(page.locator("#rows .trow")).to_have_count(len(pl["tracks"]))
             assert errors == []
@@ -233,6 +239,7 @@ def test_automatic_youtube_and_export_failure(tmp_path, monkeypatch):
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto("http://" + srv.host + "/#" + state.key)
+            page.locator("#enter").click()
             expect(page.locator(".getting-started li")).to_have_count(3)
             expect(page.locator("#run")).to_be_disabled()
             for width in (320, 390, 768, 1024, 1440):
@@ -255,6 +262,7 @@ def test_automatic_youtube_and_export_failure(tmp_path, monkeypatch):
             expect(page.locator("#searchHelp")).to_contain_text(
                 "Não é preciso colar links"
             )
+            page.locator("#mobileExport").click()
             page.locator("#run").click()
             expect(page.locator("#resTitle")).to_contain_text("1 de 1 salvas")
             assert searches == [T["title"]]

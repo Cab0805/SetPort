@@ -242,3 +242,28 @@ def test_alac_metadata(monkeypatch):
     monkeypatch.setattr(s.mutagen, "File", lambda p: audio)
     src = s.inspect_audio(Path("teste.m4a"))
     assert src.lossless and "24 bits" in src.details
+
+
+def test_public_playlist_without_credentials():
+    import json
+
+    item = {
+        "uri": "spotify:track:" + ID,
+        "title": "Teste",
+        "subtitle": "A, B",
+        "duration": 1000,
+    }
+    entity = {"id": ID, "type": "playlist", "name": "Set", "trackList": [item, item]}
+
+    def fetch(url):
+        assert url == "https://open.spotify.com/embed/playlist/" + ID
+        data = {"props": {"pageProps": {"state": {"data": {"entity": entity}}}}}
+        return '<script id="__NEXT_DATA__">' + json.dumps(data) + "</script>"
+
+    result = s.public_playlist(base + "?si=abc", fetch)
+    assert not result["own"]
+    assert [t["artists"] for t in result["tracks"]] == [["A", "B"], ["A", "B"]]
+    with pytest.raises(ValueError):
+        s.public_playlist(base, lambda _: "<html></html>")
+    with pytest.raises(ValueError):
+        s.public_playlist("https://example.net/playlist/" + ID, fetch)

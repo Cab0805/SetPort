@@ -70,7 +70,7 @@ class State:
         self.listening: Path | None = None
         self.order: list[int] = []
         if (
-            playlist is self.sample
+            (playlist is self.sample or playlist.get("matched_sample"))
             and self.archive
             and self.archive.is_dir()
             and not self.archive.is_symlink()
@@ -219,6 +219,25 @@ class State:
                 self.auth.clear()
                 if self.playlist is not self.sample and self.playlist["url"]:
                     self.select(self.sample)
+            elif action == "public":
+                playlist = core.public_playlist(data["url"])
+                if self.sample.get("url") and core.playlist_id(
+                    self.sample["url"]
+                ) == core.playlist_id(data["url"]):
+                    cached = {
+                        t.get("url", "").split("?")[0]: t for t in self.sample["tracks"]
+                    }
+                    for track in playlist["tracks"]:
+                        old = cached.get(track["url"]) if track["url"] else None
+                        if old:
+                            for field in ("cover", "bpm", "youtube"):
+                                if field in old:
+                                    track[field] = old[field]
+                    playlist["matched_sample"] = True
+                    playlist["own"] = self.sample.get("own", False) and all(
+                        t["url"] and t["url"] in cached for t in playlist["tracks"]
+                    )
+                self.select(playlist)
             elif action == "spotify":
                 self.select(core.spotify(data["url"], self.auth.token()))
             elif action == "sample":
