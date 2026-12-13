@@ -64,6 +64,7 @@
             <img src="/sleeve.svg" alt="" />
           </div>
           <div class="meta">
+            <p class="workspace-label">Preparação de set</p>
             <div id="origin"></div>
             <div class="headline">
               <h1 id="name">Carregando…</h1>
@@ -77,6 +78,7 @@
               ></button>
             </div>
             <div id="stats"></div>
+            <p id="workflowHint" class="workflow-hint">Importe as faixas. O SetPort encontra o áudio no YouTube.</p>
             <div class="albumActions">
               <button id="listenSet" data-icon="play" hidden>Ouvir set</button>
               <button id="archive" class="plain" data-icon="folder" hidden>Abrir pasta</button>
@@ -138,7 +140,7 @@
           </div>
           <div class="settings">
             <section class="block">
-              <h3>Formato de saída</h3>
+              <h3><span class="step-number">01</span> Formato de saída</h3>
               <div class="choice" role="group" aria-label="Formato de saída">
                 <button id="wav" aria-pressed="true" data-lock>
                   <strong>WAV</strong><small>PCM · 24 bits</small>
@@ -155,7 +157,7 @@
               </p>
             </section>
             <section class="block sources">
-              <h3>Fontes de áudio</h3>
+              <h3><span class="step-number">02</span> Fontes de áudio</h3>
               <label class="checkrow" id="reuseLabel" hidden
                 ><span data-icon="disc">Usar faixas salvas</span
                 ><input type="checkbox" class="switch" id="reuse" data-lock checked
@@ -164,6 +166,7 @@
                 ><span data-icon="video">Buscar no YouTube</span
                 ><input type="checkbox" class="switch" id="online" data-lock checked
               /></label>
+              <p id="searchHelp" class="source-help">Busca automática por título, artista e versão. Não é preciso colar links de vídeos.</p>
               <p id="onlineHelp" hidden></p>
               <div class="folders">
                 <button data-icon="folderPlus" id="library" class="plain" data-lock>
@@ -181,7 +184,7 @@
               <p id="libPath" hidden></p>
             </section>
             <section class="block dest">
-              <h3>Salvar em</h3>
+              <h3><span class="step-number">03</span> Salvar em</h3>
               <button id="destination" data-lock>
                 <span data-icon="folder"></span><span id="folder"></span><span data-icon="edit"></span>
               </button>
@@ -194,7 +197,7 @@
             </div>
             <div id="total"></div>
             <button class="primary" id="run" data-icon="download">Baixar playlist</button>
-            <button id="open" class="primary" data-icon="folder" hidden>Abrir pasta do set</button>
+            <button id="open" data-icon="folder" hidden>Abrir pasta do set</button>
             <p class="hint">Inclui playlist M3U8 e relatório CSV</p>
           </div>
         </div>
@@ -257,7 +260,7 @@
           visualização.
         </li>
         <li>
-          Use o menu de cada faixa para vincular um arquivo ou trocar o vídeo. Para baixar do YouTube,
+          A busca no YouTube é automática ao preparar o set. O app compara as versões e tenta outros resultados compatíveis quando um vídeo falha. Use o menu de cada faixa para vincular um arquivo ou trocar o vídeo. Para baixar do YouTube,
           use apenas músicas que você tem autorização para salvar. O WAV preserva o áudio decodificado e
           não recupera qualidade perdida.
         </li>

@@ -205,3 +205,11 @@ def test_saved_audio_and_selection(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_invalid_export_does_not_clear_results(tmp_path):
+    state = app.State(playlist(), tmp_path)
+    state.result = {"folder": "previous", "ok": 1}
+    with pytest.raises(ValueError, match="Formato inválido"):
+        state.action("run", {"mode": "unsupported"})
+    assert state.result["folder"] == "previous" and not state.busy

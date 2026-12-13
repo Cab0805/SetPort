@@ -16,7 +16,7 @@ Prepare um set de DJ a partir de uma playlist do Spotify ou de um CSV. Confira a
 1. Abra **SetPort.exe**. A interface abre no navegador padrão e o processamento acontece no Windows. O binário é portátil e não tem assinatura digital. Confira o SHA-256 da versão antes de executar.
 2. Arraste um CSV para a janela ou conecte sua conta do Spotify e importe uma playlist sua pelo link.
 3. Para trabalhar com seus arquivos, desative **Buscar no YouTube** e escolha **Adicionar biblioteca**. O app procura em subpastas. Use o menu de cada faixa para apontar o arquivo correto.
-4. Quando tiver autorização para baixar uma gravação do YouTube, ative a busca ou informe o vídeo no menu da faixa. Título, artista, versão e duração ajudam a selecionar candidatos. Confira remixes e edições antes de tocar.
+4. Quando tiver autorização para baixar uma gravação do YouTube, mantenha **Buscar no YouTube** ativo e prepare o set. A busca é automática: o app compara título, artista, versão e duração, reformula a consulta se necessário e tenta até três resultados compatíveis quando um vídeo falha. O link manual no menu da faixa é opcional. Confira remixes e edições antes de tocar.
 5. Escolha **WAV** ou **MP3**, confira a pasta em **Salvar em** e inicie a exportação. O botão **Selecionar** limita o lote. Cada execução cria uma pasta nova.
 
 **Abrir pasta do set** mostra os resultados. Mantenha a playlist e os arquivos de áudio juntos ao copiar para outro dispositivo. Em caso de falha, filtre **Pendentes**, corrija as fontes e selecione as faixas a processar.

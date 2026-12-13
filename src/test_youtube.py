@@ -290,3 +290,90 @@ def test_clip_uses_bundled_ffmpeg(tmp_path, monkeypatch):
     monkeypatch.setattr(yt, "YoutubeDL", Fake)
     yt.fetch(ID, tmp_path, "audio", threading.Event(), lambda _: None, clip=[5, 6])
     assert location.get() == previous
+
+
+def test_search_retries_without_audio_suffix(monkeypatch):
+    calls = []
+
+    class Search:
+        def __init__(self, opts):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def extract_info(self, url, download):
+            calls.append(url)
+            if len(calls) == 1:
+                return {"entries": [None, dict(VIDEO, title="Unrelated song")]}
+            return {"entries": [VIDEO, VIDEO]}
+
+    monkeypatch.setattr(yt, "YoutubeDL", Search)
+    entries = yt.search(T)
+    assert len(calls) == 2 and calls[0].endswith(" audio")
+    assert not calls[1].endswith(" audio")
+    assert yt.select(T, entries) == VIDEO
+
+
+def test_automatic_search_tries_next_recording(tmp_path, monkeypatch):
+    other = dict(
+        VIDEO, id="OtherVideo1", channel="Label", title="Agua - Luar (Leo Remix)"
+    )
+    calls = []
+    folders = []
+    monkeypatch.setattr(yt, "search", lambda track: [VIDEO, VIDEO, other])
+
+    def fetch(key, temp, kind, stop, update):
+        calls.append((key, kind))
+        folders.append(temp)
+        if key == ID:
+            (temp / "audio.wav").write_bytes(b"partial")
+            raise yt.Unavailable("Recording is unavailable")
+        assert not (temp / "audio.wav").exists()
+        return song(temp / "audio.wav"), other
+
+    monkeypatch.setattr(yt, "fetch", fetch)
+    result, events = run(tmp_path, online=True)
+    assert result["ok"] == 1
+    assert calls == [(ID, "audio"), (other["id"], "audio")]
+    assert folders[0] != folders[1]
+    assert result["rows"][0]["source"] == yt.WATCH + other["id"]
+    assert any("outra versão" in e["message"] for e in events)
+
+
+def test_cancel_during_automatic_search(tmp_path, monkeypatch):
+    stop = threading.Event()
+
+    def search(track):
+        stop.set()
+        return [VIDEO]
+
+    def fetch(*args, **kwargs):
+        pytest.fail("A cancelled search must not download audio")
+
+    monkeypatch.setattr(yt, "search", search)
+    monkeypatch.setattr(yt, "fetch", fetch)
+    result, _ = run(tmp_path, online=True, stop=stop)
+    assert result["stopped"] and result["ok"] == 0
+
+
+def test_search_connection_error(monkeypatch):
+    class Search:
+        def __init__(self, opts):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def extract_info(self, *args, **kwargs):
+            raise yt.DownloadError("network unavailable")
+
+    monkeypatch.setattr(yt, "YoutubeDL", Search)
+    with pytest.raises(ValueError, match="Confira a conexão"):
+        yt.search(T)

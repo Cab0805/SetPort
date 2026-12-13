@@ -145,10 +145,25 @@ def test_browser(tmp_path, monkeypatch):
                 return origin(*args, **kwargs)
 
             monkeypatch.setattr(app.core, "prepare", slow)
+            interrupted = []
+
+            def intermittent(route):
+                if (
+                    route.request.post_data_json.get("action") == "state"
+                    and not interrupted
+                ):
+                    interrupted.append(True)
+                    route.abort()
+                else:
+                    route.continue_()
+
+            page.route("**/api", intermittent)
             page.locator("#run").click()
             expect(page.locator("#run")).to_contain_text("Parar")
             snap("loading")
             expect(page.locator("#resTitle")).to_contain_text("1 de 2 salvas")
+            assert interrupted == [True]
+            page.unroute("**/api", intermittent)
             snap("partial")
             page.locator("[data-filter=todo]").click()
             expect(page.locator("#rows .trow")).to_have_count(1)
@@ -185,6 +200,83 @@ def test_browser(tmp_path, monkeypatch):
             expect(page.locator("#rows .trow")).to_have_count(len(pl["tracks"]))
             assert errors == []
             b.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_automatic_youtube_and_export_failure(tmp_path, monkeypatch):
+    from test_setport import T
+    from test_youtube import VIDEO
+
+    yt = app.core.yt
+    searches = []
+
+    def search(track):
+        searches.append(track["title"])
+        return [VIDEO]
+
+    def fetch(key, temp, kind, stop, update):
+        return song(temp / "audio.wav"), VIDEO
+
+    monkeypatch.setattr(yt, "search", search)
+    monkeypatch.setattr(yt, "fetch", fetch)
+    state = app.State(
+        {"name": "Sua playlist", "tracks": [], "url": "", "own": True}, tmp_path
+    )
+    srv = app.Server(("127.0.0.1", 0), state)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as play:
+            browser = play.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto("http://" + srv.host + "/#" + state.key)
+            expect(page.locator(".getting-started li")).to_have_count(3)
+            expect(page.locator("#run")).to_be_disabled()
+            for width in (320, 390, 768, 1024, 1440):
+                page.set_viewport_size({"width": width, "height": 900})
+                assert page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
+            page.screenshot(path="evidence/first-run.png")
+            page.locator("#csv").set_input_files(
+                {
+                    "name": "Meu set.csv",
+                    "mimeType": "text/csv",
+                    "buffer": (
+                        "Título;Artista;Duração (ms)\n" + T["title"] + ";Água;1000"
+                    ).encode(),
+                }
+            )
+            expect(page.locator("#rows .trow")).to_have_count(1)
+            expect(page.locator("#online")).to_be_checked()
+            expect(page.locator("#searchHelp")).to_contain_text(
+                "Não é preciso colar links"
+            )
+            page.locator("#run").click()
+            expect(page.locator("#resTitle")).to_contain_text("1 de 1 salvas")
+            assert searches == [T["title"]]
+            expect(page.locator("#rows .source")).to_contain_text("YouTube")
+            page.screenshot(path="evidence/youtube-auto.png")
+
+            def fail(*args, **kwargs):
+                raise PermissionError("No write access")
+
+            monkeypatch.setattr(app.core, "prepare", fail)
+            page.locator("#run").click()
+            expect(page.locator("#resTitle")).to_contain_text(
+                "Não foi possível exportar"
+            )
+            expect(page.locator("#detail")).to_contain_text("permissões")
+            page.locator("#notice").click()
+            expect(page.locator("#detail")).to_be_visible()
+            expect(page.locator("#run")).to_be_enabled()
+            expect(page.locator("#open")).to_be_hidden()
+            page.screenshot(path="evidence/export-error.png")
+            assert not errors
+            browser.close()
     finally:
         srv.shutdown()
         srv.server_close()

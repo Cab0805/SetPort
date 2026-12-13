@@ -282,6 +282,8 @@ class State:
             elif action == "run":
                 if not self.rows:
                     raise ValueError("Importe uma playlist primeiro.")
+                if data.get("mode", "wav") not in ("wav", "mp3", "original"):
+                    raise ValueError("Formato inválido.")
                 selected = data.get("selected", list(range(len(self.rows))))
                 if (
                     not isinstance(selected, list)

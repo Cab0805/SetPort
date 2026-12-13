@@ -181,6 +181,7 @@ function render(m) {
   else if (prev && !prev.playlist.own) $("online").checked = true;
   $("onlineHelp").hidden = !!pl.own;
   $("onlineHelp").textContent = "Playlist de outra conta. Use uma biblioteca local.";
+  $("searchHelp").hidden = !pl.own;
   $("connect").querySelector("span").textContent = m.connected ? "Desconectar" : "Conectar Spotify";
   const origin = $("origin");
   origin.replaceChildren();
@@ -199,6 +200,9 @@ function render(m) {
   $("name").textContent = setName;
   $("name").title = setName;
   $("rename").hidden = !n;
+  $("workflowHint").textContent = n
+    ? "Confira a lista, escolha o formato e prepare o set. A ordem da playlist será preservada."
+    : "Importe as faixas. O SetPort encontra o áudio no YouTube.";
   $("restore").hidden = !m.sample || m.linked;
   $("archive").hidden = !m.archive;
   $("reuseLabel").hidden = !Object.keys(m.available).length;
@@ -228,10 +232,10 @@ function render(m) {
   $("open").hidden = !done;
   $("run").classList.toggle("cancel", m.busy);
   $("run").classList.toggle("again", done);
-  document.querySelector(".result").hidden = !m.busy && !done;
+  document.querySelector(".result").hidden = !m.busy && !done && !m.error;
   $("resTitle").textContent = m.busy
     ? "Preparando · " + m.done + " de " + total
-    : (m.result.stopped ? "Interrompido" : "Concluído") +
+    : m.error ? "Não foi possível exportar" : (m.result.stopped ? "Interrompido" : "Concluído") +
       " · " +
       m.result.ok +
       " de " +
@@ -239,9 +243,9 @@ function render(m) {
       " salvas";
   $("detail").textContent = m.busy
     ? m.message
-    : total - m.result.ok
+    : m.error || (total - m.result.ok
       ? "Revise as faixas pendentes."
-      : "";
+      : "");
   $("progress").max = Math.max(total, 1);
   $("progress").value = m.busy ? m.done : m.result.ok || 0;
   $("progress").hidden = !m.busy;
@@ -251,14 +255,16 @@ function render(m) {
   syncDeck();
   if (interval) clearTimeout(interval);
   if (m.busy)
-    interval = setTimeout(async () => {
-      try {
-        render(await api("state"));
-      } catch (e) {
-        notice(e.message);
-      }
-    }, 750);
+    interval = setTimeout(refreshState, 750);
   if (prev?.busy && !m.busy) $("panel").scrollTop = $("panel").scrollHeight;
+}
+async function refreshState() {
+  try {
+    render(await api("state"));
+  } catch (e) {
+    notice(e.message);
+    if (model?.busy) interval = setTimeout(refreshState, 1500);
+  }
 }
 function calc() {
   const m = model;
@@ -500,6 +506,21 @@ function drawRows() {
       empty.append(
         make("p", "", "Cole o link do Spotify acima ou arraste um arquivo CSV para esta janela."),
       );
+      const start = make("button", "empty-import", "Abrir CSV");
+      start.append(icon("arrow"));
+      start.onclick = () => $("csv").click();
+      empty.append(start);
+      const steps = make("ol", "getting-started");
+      for (const [title, detail] of [
+        ["Importe sua lista", "Spotify ou CSV, na ordem do seu set."],
+        ["Encontre o áudio", "Busca automática no YouTube ou biblioteca local."],
+        ["Exporte para tocar", "WAV ou MP3, com playlist e relatório."],
+      ]) {
+        const step = make("li");
+        step.append(make("strong", "", title), make("p", "", detail));
+        steps.append(step);
+      }
+      empty.append(steps);
       const example = make("button", "plain", "Baixar modelo de CSV");
       example.onclick = () => {
         const a = make("a");
