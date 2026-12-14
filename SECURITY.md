@@ -1,3 +1,15 @@
+# Privacidade do site
+
+O site recebe os arquivos escolhidos no navegador e os processa no servidor. Cada navegador possui um cookie aleatório HttpOnly e uma área de trabalho independente. A API e os uploads exigem a origem configurada e uma chave temporária. O cookie usa Secure quando a origem é HTTPS. URLs de áudio e downloads só funcionam na sessão que os criou.
+
+Títulos, artistas e versões podem ser enviados ao YouTube quando a busca estiver ativa. Capas são carregadas do Spotify. Tokens Spotify ficam na memória da sessão. O Client ID público é lembrado no navegador. Nenhum pedido do navegador pode selecionar um caminho do sistema de arquivos do servidor.
+
+Os uploads aceitam áudio validado e têm limite de 50 MB por arquivo e 256 MB por sessão. Sessões inativas são limpas após três horas; o processo de limpeza roda a cada minuto e também no acesso ao serviço. Downloads são ZIPs montados apenas a partir do resultado da sessão. Não há banco de dados persistente de contas ou playlists.
+
+A instalação deve usar HTTPS, Host preservado e SETPORT_ORIGIN definido explicitamente. Configure acesso e limites de tráfego no proxy para o público da instalação. O limite de sessões é uma proteção inicial de recursos, não uma autenticação de usuários. O site não deve ser apresentado como armazenamento permanente: baixe os resultados antes de sair.
+
+## Aplicativo local anterior
+
 # Privacidade e segurança
 
 O SetPort inicia um servidor HTTP local no endereço de loopback. A aba recebe uma chave de sessão aleatória. As operações exigem a origem do aplicativo e a chave no cabeçalho. A pré-escuta libera um endereço temporário referente à faixa escolhida. Evite compartilhar endereços locais e logs de rede.

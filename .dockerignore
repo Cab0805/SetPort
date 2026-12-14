@@ -1,0 +1,14 @@
+.git
+.venv
+.agents
+**/__pycache__
+**/evidence
+**/.coverage*
+**/build
+**/dist
+**/playlist*.json
+**/*.wav
+**/*.mp3
+**/*.flac
+**/test_*.py
+.env*

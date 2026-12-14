@@ -242,3 +242,14 @@ def test_alac_metadata(monkeypatch):
     monkeypatch.setattr(s.mutagen, "File", lambda p: audio)
     src = s.inspect_audio(Path("teste.m4a"))
     assert src.lossless and "24 bits" in src.details
+
+
+def test_pasted_playlist_links():
+    first = "https://open.spotify.com/playlist/" + "A" * 22
+    second = "https://open.spotify.com/playlist/" + "B" * 22
+    assert s.playlist_id(first + "?si=example1") == s.playlist_id(
+        first + "?si=example2"
+    )
+    glued = first + "?si=example1" + second + "?si=example2"
+    with pytest.raises(ValueError, match="apenas um link"):
+        s.playlist_id(glued)

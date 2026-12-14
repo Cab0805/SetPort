@@ -1,51 +1,48 @@
-# SetPort
+# SetPort — site para preparar sets de DJ
 
-[![Windows](https://github.com/Cab0805/SetPort/actions/workflows/windows.yml/badge.svg)](https://github.com/Cab0805/SetPort/actions/workflows/windows.yml)
-[![Versão para Windows](https://img.shields.io/github/v/release/Cab0805/SetPort?color=ff6738&label=Windows%20x64)](https://github.com/Cab0805/SetPort/releases/latest)
+Importe uma playlist do Spotify ou um CSV, envie arquivos de áudio pelo navegador e baixe o set em ZIP, com músicas ordenadas, playlist M3U8 e relatório CSV. O site funciona sem instalar um executável no computador do visitante.
 
-Prepare um set de DJ a partir de uma playlist do Spotify ou de um CSV. Confira as versões, ouça os arquivos locais e exporte as faixas na ordem original, com uma playlist M3U8 e um relatório das fontes.
+## Usar o site
 
-**[Baixar SetPort para Windows x64](https://github.com/Cab0805/SetPort/releases/latest/download/SetPort.exe)** · [Notas da versão e SHA-256](https://github.com/Cab0805/SetPort/releases/latest) · [CSV de exemplo](examples/Mar%C3%A9%20Alta.csv)
+1. Abra o endereço do servidor. Cada navegador recebe uma sessão própria.
+2. Importe CSV/TSV ou conecte o Spotify com seu Client ID e importe a playlist pelo link.
+3. Use **Adicionar biblioteca** para enviar arquivos de áudio. No menu da faixa, **Vincular arquivo local** envia uma gravação específica.
+4. A busca no YouTube é automática quando estiver ativa. Ela compara título, artista, versão e duração e tenta até três resultados compatíveis. Use somente gravações que você tenha autorização para salvar.
+5. Escolha WAV ou MP3, confira a seleção e prepare o set. **Baixar set ZIP** entrega músicas, `Set.m3u8` e `Faixas.csv` juntos.
 
-![Biblioteca do SetPort com uma lista local, controles de exportação e reprodutor](docs/setport.png)
+O navegador controla onde o ZIP é salvo. Os arquivos enviados ficam temporariamente no servidor: 50 MB por arquivo, 256 MB de uploads por sessão. Sessões sem atividade são removidas após três horas. Reiniciar o serviço encerra as sessões em memória. O limite inicial é de 16 sessões simultâneas.
 
-*A imagem usa títulos fictícios e áudio de teste. O aplicativo público abre com uma biblioteca vazia.*
+## Rodar sem Docker
 
-## Primeiro set
+Requer Python 3.11/3.12 e Node.js 22 ou posterior. O FFmpeg é fornecido por imageio-ffmpeg.
 
-1. Abra **SetPort.exe**. A interface abre no navegador padrão e o processamento acontece no Windows. O binário é portátil e não tem assinatura digital. Confira o SHA-256 da versão antes de executar.
-2. Arraste um CSV para a janela ou conecte sua conta do Spotify e importe uma playlist sua pelo link.
-3. Para trabalhar com seus arquivos, desative **Buscar no YouTube** e escolha **Adicionar biblioteca**. O app procura em subpastas. Use o menu de cada faixa para apontar o arquivo correto.
-4. Quando tiver autorização para baixar uma gravação do YouTube, mantenha **Buscar no YouTube** ativo e prepare o set. A busca é automática: o app compara título, artista, versão e duração, reformula a consulta se necessário e tenta até três resultados compatíveis quando um vídeo falha. O link manual no menu da faixa é opcional. Confira remixes e edições antes de tocar.
-5. Escolha **WAV** ou **MP3**, confira a pasta em **Salvar em** e inicie a exportação. O botão **Selecionar** limita o lote. Cada execução cria uma pasta nova.
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r src/requirements.txt
+SETPORT_ORIGIN=http://localhost:3000 .venv/bin/python src/web.py
+```
 
-**Abrir pasta do set** mostra os resultados. Mantenha a playlist e os arquivos de áudio juntos ao copiar para outro dispositivo. Em caso de falha, filtre **Pendentes**, corrija as fontes e selecione as faixas a processar.
+Abra `http://localhost:3000`. No Windows, use `.venv\Scripts\python.exe` e defina `SETPORT_ORIGIN` pela sintaxe do PowerShell.
 
-Com **Usar faixas salvas** ativo, novas exportações reaproveitam os arquivos disponíveis nesta sessão. Você pode trocar de WAV para MP3 sem baixar novamente. Para buscar outra cópia, desative essa opção ou escolha uma nova fonte no menu da faixa.
+## Hospedar
 
-| Controle | Uso |
-| --- | --- |
-| Capa da faixa | Reproduzir um arquivo local disponível |
-| Forma de onda | Ir a outro ponto da música |
-| BPM, duração e título | Ordenar a visualização sem mudar a sequência da exportação |
-| Lápis ao lado do título | Renomear a pasta do set nesta sessão |
-| Tecla / | Focar a busca |
-| Tecla de espaço | Tocar ou pausar quando o foco estiver fora dos controles |
+```sh
+docker build -t setport-web .
+docker run --rm -p 3000:3000 -e SETPORT_ORIGIN=https://seu-dominio.example setport-web
+```
 
-## Entradas e qualidade
+Coloque o serviço atrás de um proxy HTTPS que preserve o cabeçalho Host. `SETPORT_ORIGIN` deve ser exatamente a origem pública, sem caminho. A porta interna é definida por `PORT` (padrão 3000); `SETPORT_DATA` define a área temporária de trabalho. A imagem roda como usuário sem privilégios.
 
-**CSV** funciona sem login. Use UTF-8 com as colunas Título e Artista. Duração (ms), BPM e Spotify são opcionais. A coluna BPM mostra valores fornecidos pela lista. O app não calcula BPM automaticamente. O exemplo contém apenas metadados fictícios.
+No app do Spotify, registre `https://seu-dominio.example/callback` como Redirect URI. Não forneça Client Secret. A autorização usa PKCE e o token fica na memória da sessão. O acesso a listas depende das permissões da API do Spotify.
 
-**Spotify** fornece os metadados. Para importar pelo link, crie um app pessoal de Web API no [painel do Spotify](https://developer.spotify.com/dashboard). Registre `http://127.0.0.1:8765/callback` como URI de redirecionamento. Em **Conectar Spotify**, informe apenas o Client ID. A criação de app pessoal pode exigir uma conta Premium. O acesso de leitura depende das permissões da [API de playlists](https://developer.spotify.com/documentation/web-api/reference/get-playlists-items). Para listas de outras contas acessíveis pela API, a comparação é local.
+O processamento usa Python, processos FFmpeg e armazenamento temporário. Hospedagens exclusivamente estáticas e Cloudflare Workers não executam este backend; é necessário um host de containers ou servidor Linux. Para um serviço exposto à internet, dimensione disco/CPU e coloque controles de acesso e de tráfego no proxy conforme o público desejado.
 
-**Áudio** vem de arquivos locais ou do YouTube. WAV de uma fonte comprimida preserva o áudio decodificado, sem recuperar detalhes perdidos. A conversão de áudio online usa PCM de 24 bits ou MP3 a 320 kbps. MP3s locais já existentes são copiados sem nova compressão no modo MP3. A opção de MP3 alternativo cobre falhas de conversão. Uma fonte inacessível pode continuar pendente.
+## Validação e documentação
 
-Use apenas conteúdo que tenha autorização para salvar e observe os termos dos serviços. A disponibilidade de vídeos e formatos varia. O projeto é independente do Spotify e do YouTube.
+- [Desenvolvimento e testes](CONTRIBUTING.md)
+- [Privacidade](SECURITY.md)
+- [Resultado dos testes web](docs/WEB-QA.md)
+- [CSV de exemplo](examples/Mar%C3%A9%20Alta.csv)
+- [Licenças de terceiros](docs/THIRD_PARTY.md)
 
-## Privacidade e desenvolvimento
-
-O servidor escuta apenas em `127.0.0.1:8765`. A interface usa uma chave temporária. Feche a aba para liberar a porta após aproximadamente 90 segundos sem atividade, quando não houver trabalho em curso.
-
-- [Dados locais, serviços externos e relato de problemas](SECURITY.md)
-- [Instalação a partir do código, testes e compilação](CONTRIBUTING.md)
-- [Componentes e licenças de terceiros](docs/THIRD_PARTY.md)
+O código do aplicativo local anterior permanece em `src/app.py` para compatibilidade e testes. A entrada principal do site é `src/web.py`.

@@ -2236,3 +2236,22 @@ h1 { font-weight: 500; }
 @media (max-width: 680px) {
   .head button, .head span { font-size: 11px; }
 }
+
+/* Motion explains state changes; repeated status polls do not restart rows. */
+@media (prefers-reduced-motion: no-preference) {
+  .summary { animation: setport-enter 320ms cubic-bezier(.22,1,.36,1) both; }
+  dialog[open] { animation: setport-enter 180ms cubic-bezier(.22,1,.36,1) both; }
+  .trow { transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+  .choice button { transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+  #notice:not([hidden]) { animation: notice-enter 180ms ease-out both; }
+  .working .state.busy .ico { animation: working-clock 1800ms linear infinite; }
+}
+@keyframes setport-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes notice-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes working-clock { to { transform: rotate(360deg); } }

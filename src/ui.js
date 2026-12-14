@@ -1,4 +1,5 @@
 "use strict";
+const webMode = !!window.SETPORT_WEB;
 const $ = (id) => document.getElementById(id);
 const paths = {
   folder: "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
@@ -87,7 +88,7 @@ async function api(action, params = {}) {
     headers: { "Content-Type": "application/json", "X-SetPort": session },
     body: JSON.stringify({ action, ...params }),
   }).catch(() => {
-    throw Error("Sessão encerrada. Abra o SetPort novamente pelo executável.");
+    throw Error(webMode ? "Conexão interrompida. Tentando reconectar ao site." : "Sessão encerrada. Abra o SetPort novamente pelo executável.");
   });
   const v = await response.json();
   if (!response.ok) throw Error(v.error || "Não foi possível concluir.");
@@ -108,15 +109,18 @@ function controls() {
   $("url").disabled = locked || !!model?.busy;
   $("run").disabled = locked || !model?.rows.length || (!model.busy && selected?.size === 0);
   $("select").disabled = locked || !!model?.busy || !model?.rows.length;
+  if (webMode) $("destination").disabled = true;
 }
 async function act(action, params = {}) {
   if (locked) return;
+  if (webMode && action === "pick") return pickWebAudio(params);
   locked = true;
   controls();
   notice();
   if (action === "spotify") caption("import", "Importando…", "arrow");
   try {
     const data = await api(action, params);
+    if (data.download) location.assign(data.download);
     if (["csv", "sample", "spotify", "logout"].includes(action)) {
       filter = "all";
       $("query").value = "";
@@ -257,6 +261,40 @@ function render(m) {
   if (m.busy)
     interval = setTimeout(refreshState, 750);
   if (prev?.busy && !m.busy) $("panel").scrollTop = $("panel").scrollHeight;
+  if (webMode) {
+    caption("open", "Baixar set ZIP", "download");
+    $("destination").disabled = true;
+    $("destination").title = "O set será baixado pelo navegador em um arquivo ZIP";
+    $("destination").setAttribute("aria-label", "Download ZIP pelo navegador");
+  }
+}
+function pickWebAudio(params) {
+  if (params.kind === "destination") return;
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".wav,.wave,.mp3,.flac,.aif,.aiff,.ogg,.oga,.m4a,.opus";
+  input.multiple = params.kind === "library";
+  input.onchange = async () => {
+    if (!input.files.length || locked || model?.busy) return;
+    locked = true;
+    controls();
+    try {
+      for (const file of input.files) {
+        if (file.size > window.SETPORT_WEB.uploadLimit) throw Error("O limite por arquivo é 50 MB");
+        notice("Enviando " + file.name);
+        const query = new URLSearchParams({kind: params.kind, idx: params.idx ?? -1, name: file.name});
+        const response = await fetch("/upload?" + query, {
+          method: "POST", headers: {"X-SetPort": session, "Content-Type": "application/octet-stream"}, body: file,
+        });
+        const state = await response.json();
+        if (!response.ok) throw Error(state.error || "Falha ao enviar o áudio");
+        render(state);
+      }
+      notice();
+    } catch (e) { notice(e.message); }
+    finally { locked = false; controls(); }
+  };
+  input.click();
 }
 async function refreshState() {
   try {
@@ -678,7 +716,7 @@ function login(importAfter = false) {
   $("client").value = localStorage.getItem("clientId") || "";
   $("copyUri").onclick = async () => {
     try {
-      await navigator.clipboard.writeText("http://127.0.0.1:8765/callback");
+      await navigator.clipboard.writeText(webMode ? window.SETPORT_WEB.origin + "/callback" : "http://127.0.0.1:8765/callback");
       $("copyUri").textContent = "Copiado";
     } catch {
       $("loginFeedback").textContent = "Selecione o endereço e copie com Ctrl+C.";
@@ -718,6 +756,10 @@ $("guide").onclick = () => show("Como usar o SetPort", "how");
 $("import").onclick = () => {
   notice();
   const url = $("url").value.trim();
+  if ((url.match(/https:\/\/open\.spotify\.com\/playlist\//g) || []).length > 1) {
+    notice("Cole apenas um link de playlist por vez.");
+    return;
+  }
   if (
     !/^(https:\/\/open\.spotify\.com\/(intl-[a-zA-Z-]+\/)?playlist\/|spotify:playlist:)[a-zA-Z0-9]{22}\/?([?#].*)?$/.test(
       url,

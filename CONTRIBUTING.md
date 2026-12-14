@@ -1,3 +1,29 @@
+# Desenvolvimento do site
+
+A entrada web é `src/web.py`; a interface e o motor de áudio são compartilhados com o aplicativo local anterior. O site usa somente dependências Python já declaradas e Node.js para o runtime do yt-dlp.
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r src/requirements-dev.txt
+.venv/bin/python -m playwright install chromium
+SETPORT_ORIGIN=http://localhost:3000 .venv/bin/python src/web.py
+```
+
+Em `src`, execute:
+
+```sh
+../.venv/bin/python -m ruff check .
+../.venv/bin/python -m mypy --platform win32 --ignore-missing-imports --check-untyped-defs app.py web.py setport.py youtube_source.py
+node --check ui.js
+node --check player.js
+../.venv/bin/python -m coverage run --source=app,web,setport,youtube_source -m pytest -q
+../.venv/bin/python -m coverage report --fail-under=80
+```
+
+`--platform win32` permite analisar também o código legado com `os.startfile` no mesmo conjunto. O workflow Website testa no Linux os fluxos web e o motor de áudio; o workflow Windows continua cobrindo a compatibilidade anterior. Testes não dependem de uma conta pessoal nem de áudios comerciais: usam fornecedores simulados e áudio sintético, com conversões FFmpeg reais.
+
+## Referência do aplicativo anterior
+
 # Desenvolvimento
 
 O alvo é Windows x64 com Python 3.11 e Node.js 22. Os comandos abaixo partem da raiz do repositório, em PowerShell. O executável publicado inclui as ferramentas de processamento.

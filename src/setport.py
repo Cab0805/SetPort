@@ -64,6 +64,8 @@ def safe(value):
 
 
 def playlist_id(url):
+    if url.count("https://open.spotify.com/playlist/") > 1:
+        raise ValueError("Cole apenas um link de playlist por vez.")
     m = re.fullmatch(
         r"(?:https://open\.spotify\.com/(?:intl-[a-zA-Z-]+/)?playlist/|spotify:playlist:)([0-9a-zA-Z]{22})/?(?:[?#].*)?",
         url.strip(),
@@ -122,7 +124,8 @@ def challenge(verifier):
 
 
 class Auth:
-    def __init__(self):
+    def __init__(self, redirect=REDIRECT):
+        self.redirect = redirect
         self.clear()
 
     def clear(self):
@@ -141,7 +144,7 @@ class Auth:
             {
                 "client_id": client,
                 "response_type": "code",
-                "redirect_uri": REDIRECT,
+                "redirect_uri": self.redirect,
                 "state": self.state,
                 "code_challenge": challenge(self.verifier),
                 "code_challenge_method": "S256",
@@ -167,7 +170,7 @@ class Auth:
                 "client_id": self.client,
                 "grant_type": "authorization_code",
                 "code": code,
-                "redirect_uri": REDIRECT,
+                "redirect_uri": self.redirect,
                 "code_verifier": self.verifier,
             },
         )
