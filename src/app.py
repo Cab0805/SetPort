@@ -70,7 +70,7 @@ class State:
         self.listening: Path | None = None
         self.order: list[int] = []
         if (
-            playlist is self.sample
+            (playlist is self.sample or playlist.get("matched_sample"))
             and self.archive
             and self.archive.is_dir()
             and not self.archive.is_symlink()
@@ -95,6 +95,11 @@ class State:
         self.message = ""
         self.done = 0
 
+    def saved_audio(self):
+        paths = {i: p for i, p in self.sources.items() if i not in self.videos}
+        paths.update(self.outputs)
+        return {i: p for i, p in paths.items() if p.is_file() and not p.is_symlink()}
+
     def status(self):
         with self.gate:
             return {
@@ -107,9 +112,8 @@ class State:
                 "order": self.order,
                 "available": {
                     i: p.suffix[1:].upper()
-                    for i, p in {**self.sources, **self.outputs}.items()
+                    for i, p in self.saved_audio().items()
                     if i not in self.manual
-                    and (i not in self.videos or i in self.outputs)
                 },
                 "archive": bool(self.sources),
                 "videos": self.videos.copy(),
@@ -137,14 +141,7 @@ class State:
                 tracks=[self.playlist["tracks"][i] for i in self.order],
                 name=core.safe(data.get("name") or self.playlist["name"]),
             )
-            paths = {
-                i: p
-                for i, p in self.sources.items()
-                if i not in self.videos
-                and p.is_file()
-                and not p.is_symlink()
-                and data.get("reuse", True)
-            }
+            paths = self.saved_audio() if data.get("reuse", True) else {}
             paths.update(self.manual)
             result = core.prepare(
                 pl,
@@ -222,6 +219,25 @@ class State:
                 self.auth.clear()
                 if self.playlist is not self.sample and self.playlist["url"]:
                     self.select(self.sample)
+            elif action == "public":
+                playlist = core.public_playlist(data["url"])
+                if self.sample.get("url") and core.playlist_id(
+                    self.sample["url"]
+                ) == core.playlist_id(data["url"]):
+                    cached = {
+                        t.get("url", "").split("?")[0]: t for t in self.sample["tracks"]
+                    }
+                    for track in playlist["tracks"]:
+                        old = cached.get(track["url"]) if track["url"] else None
+                        if old:
+                            for field in ("cover", "bpm", "youtube"):
+                                if field in old:
+                                    track[field] = old[field]
+                    playlist["matched_sample"] = True
+                    playlist["own"] = self.sample.get("own", False) and all(
+                        t["url"] and t["url"] in cached for t in playlist["tracks"]
+                    )
+                self.select(playlist)
             elif action == "spotify":
                 self.select(core.spotify(data["url"], self.auth.token()))
             elif action == "sample":
@@ -285,6 +301,8 @@ class State:
             elif action == "run":
                 if not self.rows:
                     raise ValueError("Importe uma playlist primeiro.")
+                if data.get("mode", "wav") not in ("wav", "mp3", "original"):
+                    raise ValueError("Formato inválido.")
                 selected = data.get("selected", list(range(len(self.rows))))
                 if (
                     not isinstance(selected, list)
@@ -295,7 +313,10 @@ class State:
                 ):
                     raise ValueError("Selecione pelo menos uma faixa da playlist.")
                 if not (
-                    (self.sources and data.get("reuse", True))
+                    (
+                        data.get("reuse", True)
+                        and set(selected).intersection(self.saved_audio())
+                    )
                     or self.library
                     or self.manual
                     or (data.get("online") and self.playlist.get("own"))

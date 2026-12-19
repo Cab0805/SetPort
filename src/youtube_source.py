@@ -197,11 +197,26 @@ def search(track):
         with YoutubeDL(
             {**settings(), "extract_flat": True, "skip_download": True}
         ) as y:
-            result = y.extract_info("ytsearch12:" + query(track), download=False)
-            return list((result or {}).get("entries") or [])
+            entries: dict[str, dict[str, Any]] = {}
+            queries = [query(track), " ".join(track["artists"]) + " " + track["title"]]
+            for term in queries:
+                result = y.extract_info("ytsearch12:" + term, download=False)
+                for item in (result or {}).get("entries") or []:
+                    if not isinstance(item, dict):
+                        continue
+                    key = str(item.get("id") or "")
+                    if not re.fullmatch(VIDEO, key):
+                        continue
+                    if key not in entries or score(track, item) > score(
+                        track, entries[key]
+                    ):
+                        entries[key] = item
+                if select(track, entries.values()):
+                    break
+            return list(entries.values())
     except DownloadError as exc:
         raise ValueError(
-            "Busca indisponível. Confira a rede ou informe o link do vídeo."
+            "Busca do YouTube indisponível. Confira a conexão e tente novamente."
         ) from exc
 
 
@@ -354,10 +369,66 @@ def to_mp3(media, target, stop):
 
 
 def save(track, folder, stem, temp, mode, stop, update, override=None, fallback=True):
-    candidate = track.get("youtube") or {}
-    if not override and not candidate:
-        update("Procurando no YouTube")
-        candidate = select(track, search(track)) or {}
+    if stop.is_set():
+        raise InterruptedError()
+    if override:
+        return save_candidate(
+            track, folder, stem, temp, mode, stop, update, {}, override, fallback
+        )
+    candidates = [track["youtube"]] if track.get("youtube") else []
+    if not candidates:
+        update("Buscando versões no YouTube")
+        candidates = sorted(
+            (v for v in search(track) if isinstance(v, dict) and score(track, v) > 0),
+            key=lambda v: score(track, v),
+            reverse=True,
+        )
+    if stop.is_set():
+        raise InterruptedError()
+    if not candidates:
+        return {
+            "state": "missing",
+            "info": "Nenhuma versão compatível no YouTube. Confira título, artista e duração.",
+        }
+    # Each candidate gets a separate staging folder: a failed partial download
+    # must never become the input for the next recording.
+    last_error = None
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = candidate.get("id")
+        if key in seen:
+            continue
+        if len(seen) >= 3:
+            break
+        seen.add(key)
+        if stop.is_set():
+            raise InterruptedError()
+        attempt = temp / str(len(seen))
+        attempt.mkdir()
+        try:
+            return save_candidate(
+                track,
+                folder,
+                stem,
+                attempt,
+                mode,
+                stop,
+                update,
+                candidate,
+                None,
+                fallback,
+            )
+        except (ValueError, RuntimeError) as exc:
+            last_error = exc
+            update("Verificando outra versão no YouTube")
+    raise ValueError(
+        "Não foi possível obter as versões encontradas no YouTube. Tente novamente."
+    ) from last_error
+
+
+def save_candidate(
+    track, folder, stem, temp, mode, stop, update, candidate, override, fallback
+):
     key = override or candidate.get("id")
     if not key:
         return {"state": "missing", "info": "Sem versão compatível. Escolha um vídeo."}

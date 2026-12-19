@@ -78,7 +78,7 @@ def test_flow(tmp_path, monkeypatch):
         time.sleep(0.02)
     status = state.action("state", {})
     assert status["result"]["ok"] == 2 and Path(status["result"]["folder"]).is_dir()
-    monkeypatch.setattr(app.os, "startfile", lambda path: None)
+    monkeypatch.setattr(app.os, "startfile", lambda path: None, raising=False)
     assert state.action("open", {})["ok"]
     assert not state.action("remove", {"idx": 1})["manual"]
     assert not state.action("remove", {})["library"]
@@ -91,6 +91,69 @@ def test_flow(tmp_path, monkeypatch):
 
 def test_bundled_checks():
     assert app.self_test() == 0
+
+
+def wait_for_export(state):
+    deadline = time.monotonic() + 10
+    while state.busy and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not state.busy
+    assert not state.error
+    return state.status()["result"]
+
+
+def test_reexport_saved_audio_without_online_source(tmp_path, monkeypatch):
+    state = app.State(playlist(), tmp_path)
+    first = song(tmp_path / "saved.wav")
+    state.outputs[0] = first
+    state.videos[0] = "AbCdEFgH1_2"
+
+    def no_download(*args, **kwargs):
+        pytest.fail("Saved audio must not be downloaded again")
+
+    monkeypatch.setattr(app.core.yt, "save", no_download)
+    state.action("run", {"mode": "mp3", "online": True})
+    result = wait_for_export(state)
+    assert result["ok"] == 1
+    output = Path(result["folder"]) / state.rows[0]["file"]
+    assert output.suffix == ".mp3" and output.is_file()
+    assert first.is_file()
+    state.action("run", {"mode": "mp3", "online": False})
+    second = wait_for_export(state)
+    assert second["ok"] == 1 and second["folder"] != result["folder"]
+    assert (
+        Path(second["folder"]) / state.rows[0]["file"]
+    ).read_bytes() == output.read_bytes()
+    with pytest.raises(ValueError, match="Escolha uma biblioteca"):
+        state.action("run", {"reuse": False, "online": False})
+
+
+def test_saved_audio_source_changes(tmp_path, monkeypatch):
+    state = app.State(playlist(), tmp_path)
+    first = song(tmp_path / "first.wav")
+    state.outputs[0] = first
+    assert state.status()["available"] == {0: "WAV"}
+    state.action("video", {"idx": 0, "url": "https://youtu.be/AbCdEFgH1_2"})
+    assert not state.saved_audio()
+    assert not state.status()["available"]
+    with pytest.raises(ValueError):
+        state.action("run", {"online": False})
+    state.outputs[0] = first
+    other = song(tmp_path / "other.wav", secs=2)
+    monkeypatch.setattr(app, "choose", lambda kind: other)
+    state.action("pick", {"kind": "file", "idx": 0})
+    state.action("run", {"online": False})
+    result = wait_for_export(state)
+    assert result["ok"] == 1
+    assert (
+        Path(result["folder"]) / state.rows[0]["file"]
+    ).read_bytes() == other.read_bytes()
+    state.action("remove", {"idx": 0})
+    state.outputs[0] = first
+    first.unlink()
+    assert not state.status()["available"]
+    with pytest.raises(ValueError):
+        state.action("run", {"online": False})
 
 
 def test_saved_audio_and_selection(tmp_path):
@@ -142,3 +205,11 @@ def test_saved_audio_and_selection(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_invalid_export_does_not_clear_results(tmp_path):
+    state = app.State(playlist(), tmp_path)
+    state.result = {"folder": "previous", "ok": 1}
+    with pytest.raises(ValueError, match="Formato inválido"):
+        state.action("run", {"mode": "unsupported"})
+    assert state.result["folder"] == "previous" and not state.busy

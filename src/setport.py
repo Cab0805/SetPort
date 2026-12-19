@@ -185,6 +185,63 @@ class Auth:
         return bool(self.access) and time.monotonic() < self.until
 
 
+def public_playlist(url, fetch=None):
+    """Read only the public track metadata shown in Spotify's embedded player."""
+    key = playlist_id(url)
+    endpoint = "https://open.spotify.com/embed/playlist/" + key
+    try:
+        if fetch is None:
+            req = ur.Request(endpoint, headers={"User-Agent": AGENT})
+            with ur.build_opener(NoRedirect).open(req, timeout=12) as response:
+                html = response.read(4_000_000).decode()
+        else:
+            html = fetch(endpoint)
+        match = re.search(
+            r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL
+        )
+        if not match:
+            raise ValueError
+        entity = json.loads(match[1])["props"]["pageProps"]["state"]["data"]["entity"]
+        if entity["id"] != key or entity["type"] != "playlist":
+            raise ValueError
+        tracks = []
+        for item in entity["trackList"]:
+            uri = item.get("uri", "")
+            track = re.fullmatch(r"spotify:track:([A-Za-z0-9]{22})", uri)
+            artists = [
+                a.strip()
+                for a in (item.get("subtitle") or "").split(",\u00a0")
+                if a.strip()
+            ]
+            tracks.append(
+                {
+                    "title": item.get("title") or "Item indisponível",
+                    "artists": artists,
+                    "ms": int(item.get("duration") or 0),
+                    "url": "https://open.spotify.com/track/" + track[1]
+                    if track
+                    else "",
+                    "skip": not (track and artists and item.get("title")),
+                    "cover": "",
+                    "bpm": None,
+                }
+            )
+        name = entity["name"]
+        if not isinstance(name, str) or not 0 < len(tracks) <= LIMIT:
+            raise ValueError
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise ValueError(
+            "Não foi possível ler a playlist pública. Confira o link, conecte o Spotify ou abra um CSV."
+        ) from exc
+    return {
+        "name": name,
+        "url": "https://open.spotify.com/playlist/" + key,
+        "tracks": tracks,
+        "own": False,
+        "public": True,
+    }
+
+
 def spotify(url, token, get=api_json):
     key = playlist_id(url)
     root = "https://api.spotify.com/v1/"
